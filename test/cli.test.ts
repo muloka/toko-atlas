@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { packageRoot } from "../src/paths.ts";
 
@@ -85,4 +86,28 @@ test("usage errors exit 2", () => {
   assert.equal(run(["search"]).status, 2);
   assert.equal(run(["check", "--nope"]).status, 2);
   assert.equal(run(["--help"]).status, 0);
+});
+
+test("check exits 2 when a named file couldn't be checked, after printing what it found", () => {
+  const dir = mkdtempSync(join(tmpdir(), "atlas-cli-"));
+  writeFileSync(join(dir, "script.txt"), "figma.getNodeById(1)");
+  writeFileSync(join(dir, "code.js"), "figma.getStyleById(1)");
+  const r = spawnSync(process.execPath, [CLI, "check", "script.txt", "code.js"], { cwd: dir, encoding: "utf8" });
+  assert.equal(r.status, 2);
+  assert.match(r.stdout, /^code\.js:1: \[dynamic-page-sync-api\]/);
+  assert.match(r.stderr, /skipped: script\.txt \(not a JS\/TS or HTML file\)/);
+});
+
+test("check exits 2 when there was nothing to check", () => {
+  const dir = mkdtempSync(join(tmpdir(), "atlas-cli-"));
+  writeFileSync(join(dir, "README.md"), "# hi");
+  const r = run(["check", dir]);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /no JS\/TS or HTML files/);
+});
+
+test("--manifest with a script on stdin is a usage error", () => {
+  const r = run(["check", "--manifest", "spec/fixtures/manifest-unreadable/manifest.json"], "figma.getNodeById(1)");
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /--manifest/);
 });

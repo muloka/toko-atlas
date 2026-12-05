@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -116,4 +117,25 @@ test("the import scanner doesn't run on a code string", () => {
   const code = "const m = await import('./x.js');\n";
   assert.deepEqual(lines(lintDir(project({ "code.js": code })).findings), [["code.js", 1, "import-loader-scanner"]]);
   assert.deepEqual(lint({ kind: "code", code }, rules).findings, []);
+});
+
+test("a named file that isn't JS/TS or HTML is skipped, not ignored", () => {
+  const dir = project({ "script.txt": "figma.getNodeById(1)", "code.js": "figma.getStyleById(1)" });
+  const { chunks, skipped, checked } = collect({ kind: "paths", paths: ["script.txt", "code.js"], cwd: dir });
+  assert.deepEqual(chunks.map((c) => c.path), ["code.js"]);
+  assert.deepEqual(skipped, [{ path: "script.txt", reason: "not a JS/TS or HTML file" }]);
+  assert.equal(checked, 1);
+});
+
+test("a named path that isn't a file or folder is skipped with that reason", () => {
+  const dir = project({});
+  execFileSync("mkfifo", [join(dir, "pipe.js")]);
+  const { skipped, checked } = collect({ kind: "paths", paths: ["pipe.js"], cwd: dir });
+  assert.deepEqual(skipped, [{ path: "pipe.js", reason: "not a file or folder" }]);
+  assert.equal(checked, 0);
+});
+
+test("checked counts the files read, and a code string counts as one", () => {
+  assert.equal(collect({ kind: "paths", paths: [project({ "a.js": "", "b.html": "<p>", "c.md": "" })] }).checked, 2);
+  assert.equal(collect({ kind: "code", code: "" }).checked, 1);
 });

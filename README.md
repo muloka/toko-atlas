@@ -27,9 +27,9 @@ echo 'figma.getNodeById("1:2")' | toko-atlas check    # a script on stdin, as se
 |---|---|---|
 | `lookup <name>...` | What the typings say about `figma.a.b`, `Type.member`, `Type` or a member name, with linked field-notes entries | 1 if a name isn't in the typings |
 | `search <question...>` | The 5 API members that best match a plain-language question, deprecated ones left out | 0 |
-| `check [path...]` | field-notes' lint rules, plus calls the typings don't have or mark deprecated. With no path or `-`, checks a script read from stdin | 1 if it finds anything |
+| `check [path...]` | field-notes' lint rules, plus calls the typings don't have or mark deprecated. With no path or `-`, checks a script read from stdin | 1 if it finds anything, 2 if it couldn't check everything |
 
-All three take `--json`. `check` also takes `--manifest <file>`. Every command exits 2 on a usage error or a path that doesn't exist. `check` prints files it couldn't read on stderr.
+All three take `--json`. `check` also takes `--manifest <file>`, for paths only. Every command exits 2 on a usage error or a path that doesn't exist. `check` also exits 2 when it couldn't check a file, such as one it can't read or a named file that isn't JS/TS or HTML (it lists them on stderr), or when it found no JS/TS or HTML files at all. An incomplete check isn't a clean one. `lookup` accepts names as code writes them, such as `figma.loadFontAsync()` or `selection[0].fills`.
 
 - [Vision and prototype results](docs/2026-12-05-vision.md)
 - [Spike 00: index and search prototype](spikes/00-index-prototype/)

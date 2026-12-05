@@ -15,6 +15,8 @@ export interface Collected {
   projectFiles: ProjectFile[];
   dynamicPage: boolean;
   skipped: Skipped[];
+  /** How many files were read (a code string counts as one). */
+  checked: number;
 }
 
 /** A file's role from its codeOnly text, by whole-word markers. */
@@ -92,6 +94,14 @@ function isFile(p: string): boolean {
     return false;
   }
 }
+function exists(p: string): boolean {
+  try {
+    statSync(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
 function isDir(p: string): boolean {
   try {
     return statSync(p).isDirectory();
@@ -124,7 +134,7 @@ export function collect(input: CheckInput): Collected {
   if (input.kind === "code") {
     const text = normalizeNewlines(input.code);
     const role = detectRole(scanText(text, "codeOnly"));
-    return { chunks: [{ path: "<code>", role, firstLine: 1, text }], projectFiles: [{ role, text }], dynamicPage: true, skipped: [] };
+    return { chunks: [{ path: "<code>", role, firstLine: 1, text }], projectFiles: [{ role, text }], dynamicPage: true, skipped: [], checked: 1 };
   }
 
   const cwd = resolve(input.cwd ?? process.cwd());
@@ -169,7 +179,7 @@ export function collect(input: CheckInput): Collected {
 
   // Which files
   const files = new Map<string, { role: Role; text: string; page: boolean }>();
-  const register = (path: string) => {
+  const register = (path: string, named = false) => {
     let real: string;
     try {
       real = realpathSync(path);
@@ -178,7 +188,11 @@ export function collect(input: CheckInput): Collected {
     }
     const ext = extname(real).toLowerCase();
     const page = PAGE_EXTS.has(ext);
-    if (!page && !CODE_EXTS.has(ext)) return;
+    if (!page && !CODE_EXTS.has(ext)) {
+      // A file the caller named isn't dropped silently: they'd read the result as clean.
+      if (named) skipped.push({ path: display(real), reason: "not a JS/TS or HTML file" });
+      return;
+    }
     if (files.has(real) || skipped.some((s) => s.path === display(real))) return;
     let text: string;
     try {
@@ -216,8 +230,9 @@ export function collect(input: CheckInput): Collected {
 
   for (const file of [...workers, ...uis]) register(file);
   for (const target of given) {
-    if (isFile(target)) register(target);
+    if (isFile(target)) register(target, true);
     else if (isDir(target)) walk(target);
+    else if (exists(target)) skipped.push({ path: display(target), reason: "not a file or folder" });
     else skipped.push({ path: display(target), reason: "ENOENT: no such file or directory" });
   }
 
@@ -234,5 +249,5 @@ export function collect(input: CheckInput): Collected {
       projectFiles.push({ role, text });
     }
   }
-  return { chunks, projectFiles, dynamicPage, skipped };
+  return { chunks, projectFiles, dynamicPage, skipped, checked: files.size };
 }

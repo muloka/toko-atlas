@@ -12,7 +12,15 @@ import type { CheckInput, Finding, Skipped } from "./types.ts";
 
 let rules: CompiledRule[] | undefined;
 
-export function check(input: CheckInput, opts: LintOptions = {}): { findings: Finding[]; skipped: Skipped[] } {
+export interface CheckResult {
+  findings: Finding[];
+  /** Files that couldn't be checked, and why. */
+  skipped: Skipped[];
+  /** How many files were read (a code string counts as one). */
+  checked: number;
+}
+
+export function check(input: CheckInput, opts: LintOptions = {}): CheckResult {
   rules ??= loadRules(JSON.parse(readFileSync(dataPath("lint-rules.json"), "utf8")));
   const index = loadIndex();
   const collected = collect(input);
@@ -24,5 +32,5 @@ export function check(input: CheckInput, opts: LintOptions = {}): { findings: Fi
     .flatMap((chunk) => indexFindings(chunk, index))
     .filter((f) => !covered.has(`${f.path}\0${f.line}\0${f.api}`));
 
-  return { findings: sortFindings([...fieldNotes, ...typings]), skipped: collected.skipped };
+  return { findings: sortFindings([...fieldNotes, ...typings]), skipped: collected.skipped, checked: collected.checked };
 }

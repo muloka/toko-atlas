@@ -48,3 +48,23 @@ test("a member the typings don't have is missing, with the type that lacks it", 
   });
   assert.deepEqual(lookup(index, "zzzNothing"), { kind: "missing", query: "zzzNothing" });
 });
+
+test("call syntax, ?. and [] in a query resolve like plain names", () => {
+  const key = (q: string) => {
+    const r = lookup(index, q);
+    return r.kind === "member" ? r.key : r.kind === "candidates" ? r.keys : r.kind;
+  };
+  assert.equal(key("figma.loadFontAsync()"), "PluginAPI.loadFontAsync");
+  assert.equal(key("figma.getNodeByIdAsync(id)"), "PluginAPI.getNodeByIdAsync");
+  assert.equal(key("figma.variables?.getLocalVariablesAsync"), "VariablesAPI.getLocalVariablesAsync");
+  assert.equal(key("node.getMainComponentAsync()"), "InstanceNode.getMainComponentAsync");
+  assert.equal(key("figma.currentPage.selection!.length"), "missing");
+});
+
+test("a chain through a member with no plain type falls back to the last name", () => {
+  for (const q of ["figma.currentPage.selection[0].fills", "figma.currentPage.selection.fills"]) {
+    const r = lookup(index, q);
+    assert.equal(r.kind, "candidates", q);
+    assert.ok(r.kind === "candidates" && r.keys.includes("MinimalFillsMixin.fills"), q);
+  }
+});

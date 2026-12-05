@@ -38,39 +38,52 @@ function byName(index: ApiIndex, query: string, text: string): LookupResult {
   return hits.length ? { kind: "candidates", query, keys: hits } : { kind: "missing", query };
 }
 
+/** A query as code would write it, reduced to a dotted name: calls, index access, `?.` and `!` dropped. */
+function normalize(query: string): string {
+  let s = query.trim().replace(/;+$/, "").replace(/\s+/g, "");
+  for (let prev = ""; prev !== s; ) {
+    prev = s;
+    s = s.replace(/\([^()]*\)/g, "").replace(/\[[^[\]]*\]/g, "");
+  }
+  return s.replace(/\?\./g, ".").replaceAll("!", "").replace(/\.+$/, "");
+}
+
+/** Walks `rest` from a type through typed properties. Past a member without a plain type, falls back to the last name. */
+function walk(index: ApiIndex, query: string, start: string, rest: string[]): LookupResult {
+  let cur = start;
+  for (let i = 0; i < rest.length; i++) {
+    const key = memberOn(index, cur, rest[i]!);
+    if (key === undefined) return { kind: "missing", query, missingOn: cur, member: rest[i]! };
+    if (i === rest.length - 1) return memberResult(index, query, cur, key);
+    const next = index.decls[key]!.typeRef;
+    if (next === undefined) return byName(index, query, rest[rest.length - 1]!);
+    cur = next;
+  }
+  return { kind: "missing", query };
+}
+
 /**
  * Resolves `figma.a.b` (walking through typed properties), `Type.member` (inherited members included), `Type`,
  * `someVar.member` (the declarations of `member`), a bare member name, and then any declaration containing the text.
+ * Code-style queries work too: `figma.loadFontAsync()`, `figma.variables?.x`, `selection[0].fills`.
  */
 export function lookup(index: ApiIndex, query: string): LookupResult {
   const q = query.trim();
-  const parts = q.split(".");
+  const parts = normalize(q).split(".");
   const head = parts[0]!;
 
   const global = own<string>(index.globals, head);
   if (global !== undefined) {
     if (parts.length === 1) return { kind: "type", query: q, name: global, info: index.types[global]! };
-    let cur = global;
-    for (let i = 1; i < parts.length; i++) {
-      const key = memberOn(index, cur, parts[i]!);
-      if (key === undefined) return { kind: "missing", query: q, missingOn: cur, member: parts[i]! };
-      if (i === parts.length - 1) return memberResult(index, q, cur, key);
-      const next = index.decls[key]!.typeRef;
-      if (next === undefined) return { kind: "missing", query: q };
-      cur = next;
-    }
+    return walk(index, q, global, parts.slice(1));
   }
 
   const typeName = findKey(index.types, head);
   if (typeName !== undefined) {
     if (parts.length === 1) return { kind: "type", query: q, name: typeName, info: index.types[typeName]! };
-    if (parts.length === 2) {
-      const key = memberOn(index, typeName, parts[1]!);
-      if (key !== undefined) return memberResult(index, q, typeName, key);
-      return { kind: "missing", query: q, missingOn: typeName, member: parts[1]! };
-    }
+    return walk(index, q, typeName, parts.slice(1));
   }
 
-  if (parts.length === 2 && typeName === undefined) return byName(index, q, parts[1]!);
-  return byName(index, q, q);
+  if (parts.length >= 2) return byName(index, q, parts[parts.length - 1]!);
+  return byName(index, q, head);
 }

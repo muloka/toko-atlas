@@ -20,7 +20,8 @@ Options:
   --manifest <file>   check: the manifest.json to use
   -h, --help          Show this help
 
-Exit codes: 0 ok; 1 check found something, or lookup found nothing; 2 usage error or a path that doesn't exist.`;
+Exit codes: 0 ok; 1 check found something, or lookup found nothing; 2 usage error, a path that doesn't exist,
+or check couldn't check a file (it says which on stderr) or found no JS/TS or HTML files.`;
 
 class UsageError extends Error {}
 
@@ -123,6 +124,7 @@ function main(argv: string[]): number {
     case "check": {
       const fromStdin = args.length === 0 || (args.length === 1 && args[0] === "-");
       if (!fromStdin && args.includes("-")) throw new UsageError('"-" (stdin) can\'t be combined with paths');
+      if (fromStdin && values.manifest !== undefined) throw new UsageError("--manifest applies to paths, not to a script on stdin");
       if (fromStdin && process.stdin.isTTY) throw new UsageError("check needs a path, or a script on stdin");
       for (const p of [...(fromStdin ? [] : args), ...(values.manifest !== undefined ? [values.manifest] : [])]) {
         if (!existsSync(p)) throw new UsageError(`no such file or directory: ${p}`);
@@ -133,6 +135,12 @@ function main(argv: string[]): number {
       if (values.json) out(JSON.stringify(result, null, 2));
       else for (const f of result.findings) out(formatFinding(f));
       for (const s of result.skipped) process.stderr.write(`skipped: ${s.path} (${s.reason})\n`);
+      // An incomplete check isn't a clean one.
+      if (result.skipped.length) return 2;
+      if (result.checked === 0) {
+        process.stderr.write(`toko-atlas: no JS/TS or HTML files to check in ${args.join(", ")}\n`);
+        return 2;
+      }
       return result.findings.length ? 1 : 0;
     }
     case undefined:
