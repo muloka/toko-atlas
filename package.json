@@ -14,7 +14,8 @@
   "scripts": {
     "build:ts": "tsc -p .",
     "fetch": "npm run build:ts && node dist/scripts/fetch-field-notes.js",
-    "build": "npm run fetch",
+    "build:data": "node dist/scripts/build-index.js",
+    "build": "npm run fetch && npm run build:data",
     "test": "npm run build && node --test \"dist/test/**/*.test.js\""
   },
   "dependencies": {

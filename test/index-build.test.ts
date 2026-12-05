@@ -1,0 +1,64 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { loadIndex } from "../src/index/load.ts";
+import { resolveChain } from "../src/index/resolve.ts";
+
+const index = loadIndex();
+const decls = Object.values(index.decls);
+const interfaces = Object.values(index.types).filter((t) => t.kind === "interface");
+
+test("the index has spike 00's counts for typings 1.143.0", () => {
+  assert.deepEqual(
+    {
+      interfaces: interfaces.length,
+      typeAliases: Object.keys(index.types).length - interfaces.length,
+      declarations: decls.length,
+      documented: decls.filter((d) => d.doc).length,
+      deprecated: decls.filter((d) => d.deprecated).length,
+      inheritedMemberLinks: interfaces.reduce((n, t) => n + (t.kind === "interface" ? Object.keys(t.members).length : 0), 0),
+    },
+    { interfaces: 262, typeAliases: 129, declarations: 1255, documented: 1067, deprecated: 27, inheritedMemberLinks: 5847 },
+  );
+});
+
+test("a deprecation's first {@link} is its replacement, qualified to the owner", () => {
+  assert.equal(index.decls["PluginAPI.getNodeById"]!.replacement, "PluginAPI.getNodeByIdAsync");
+  assert.equal(index.decls["VariablesAPI.getLocalVariables"]!.replacement, "VariablesAPI.getLocalVariablesAsync");
+  assert.equal(index.decls["ComponentNode.instances"]!.replacement, "ComponentNode.getInstancesAsync");
+  assert.equal(index.decls["BaseStyleMixin.consumers"]!.deprecated, true);
+  assert.equal(index.decls["BaseStyleMixin.consumers"]!.replacement, undefined);
+});
+
+test("deprecation is tracked per overload", () => {
+  const d = index.decls["SceneNodeMixin.setBoundVariable"]!;
+  assert.equal(d.deprecated, undefined);
+  assert.equal(d.signatures.filter((s) => s.deprecated).length, 1);
+  assert.equal(d.replacement, undefined);
+});
+
+test("resolveChain walks from figma through typeRef", () => {
+  assert.deepEqual(resolveChain(index, ["figma", "variables", "setBoundVariableForPaint"]), {
+    key: "VariablesAPI.setBoundVariableForPaint",
+    owner: "VariablesAPI",
+    member: "setBoundVariableForPaint",
+  });
+  assert.deepEqual(resolveChain(index, ["figma", "variables", "getVariableByName"]), {
+    missingOn: "VariablesAPI",
+    member: "getVariableByName",
+  });
+});
+
+test("resolveChain resolves inherited members from a type name, and gives up on unknowns", () => {
+  assert.deepEqual(resolveChain(index, ["RectangleNode", "fills"]), { key: "MinimalFillsMixin.fills", owner: "MinimalFillsMixin", member: "fills" });
+  assert.equal(resolveChain(index, ["node", "fills"]), null);
+  assert.equal(resolveChain(index, ["figma", "currentPage", "selection", "length"]), null);
+  assert.deepEqual(resolveChain(index, ["figma", "constructor"]), { missingOn: "PluginAPI", member: "constructor" });
+});
+
+test("meta records the typings version and the field-notes pin", () => {
+  assert.deepEqual(index.meta, {
+    typings: "1.143.0",
+    fieldNotes: { tag: "v5.1.1", commit: "77391946ae53a1d8bb32d5daeece4e0bc34c0753" },
+  });
+  assert.deepEqual(index.globals, { figma: "PluginAPI" });
+});
