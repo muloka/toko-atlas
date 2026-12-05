@@ -27,3 +27,21 @@ export interface Finding {
   /** For typings findings, the declaration key, such as PluginAPI.getNodeById. */
   api?: string;
 }
+
+/** What to check: a code string, or files and folders (spec/files-and-roles.md). */
+export type CheckInput =
+  | { kind: "code"; code: string }
+  | {
+      kind: "paths";
+      paths: string[];
+      /** A manifest.json to use instead of the folder's own. */
+      manifest?: string;
+      /** Where relative paths start, and what paths in findings are relative to unless the input is one folder. Default: process.cwd(). */
+      cwd?: string;
+    };
+
+/** A file that couldn't be checked, and why. */
+export interface Skipped {
+  path: string;
+  reason: string;
+}
