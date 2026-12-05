@@ -1,0 +1,8 @@
+[
+ {"name": "division-then-line-comment", "input": "const a = b / c; // figma.getNodeById(1)\nconst r = /\\/\\*x/g;", "noComments": "const a = b / c;                        \nconst r = /\\/\\*x/g;", "codeOnly": "const a = b / c;                        \nconst r = /     /g;"},
+ {"name": "regex-class-with-slash", "input": "if (ok) return /re[/]x/.test(s);", "noComments": "if (ok) return /re[/]x/.test(s);", "codeOnly": "if (ok) return /      /.test(s);"},
+ {"name": "jsx-apostrophe", "input": "<p>Don't</p>\nfigma.getNodeById('1:2');", "noComments": "<p>Don't</p>\nfigma.getNodeById('1:2');", "codeOnly": "<p>Don'     \nfigma.getNodeById('   ');"},
+ {"name": "template-multiline", "input": "const t = `a\n${x}\nb`;\nfigma.currentPage = p;", "noComments": "const t = `a\n${x}\nb`;\nfigma.currentPage = p;", "codeOnly": "const t = ` \n    \n `;\nfigma.currentPage = p;"},
+ {"name": "block-comment-multiline", "input": "/* one\ntwo */ figma.getNodeById(id); 'str'", "noComments": "      \n       figma.getNodeById(id); 'str'", "codeOnly": "      \n       figma.getNodeById(id); '   '"},
+ {"name": "escaped-quote", "input": "const q = 'it\\'s'; f(q)", "noComments": "const q = 'it\\'s'; f(q)", "codeOnly": "const q = '     '; f(q)"}
+]
