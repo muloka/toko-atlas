@@ -4,6 +4,9 @@
   "private": true,
   "description": "Figma Plugin API lookup and script checks for agents, from @figma/plugin-typings and the figma-plugin-field-notes",
   "type": "module",
+  "bin": {
+    "toko-atlas": "dist/src/cli.js"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/muloka/toko-atlas.git"

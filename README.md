@@ -4,7 +4,32 @@
 
 A lookup and script-check tool for agents that write Figma Plugin API code. It combines what [`@figma/plugin-typings`](https://www.npmjs.com/package/@figma/plugin-typings) says the API offers with what the field notes found actually breaks at runtime. The plan is one npm package that runs as a command-line tool and as an MCP server, next to any Figma tool that runs Plugin API code.
 
-**Status:** research. There's nothing to install yet.
+**Status:** stage 1, a command-line tool you can run from a clone. It isn't on npm yet, and the MCP server is stage 3.
+
+## Use
+
+Node 22 or later. The build clones field-notes at its pinned release, so it needs `git` and network access.
+
+```bash
+npm install
+npm run build        # fetches field-notes v5.1.1 and builds data/
+npm link             # optional: puts toko-atlas on your PATH
+```
+
+```bash
+toko-atlas lookup figma.variables.setBoundVariableForPaint InstanceNode.mainComponent
+toko-atlas search bind a variable to a fill
+toko-atlas check path/to/plugin          # a plugin folder, or files
+echo 'figma.getNodeById("1:2")' | toko-atlas check    # a script on stdin, as sent to figma_execute
+```
+
+| Command | Does | Exit code |
+|---|---|---|
+| `lookup <name>...` | What the typings say about `figma.a.b`, `Type.member`, `Type` or a member name, with linked field-notes entries | 1 if a name isn't in the typings |
+| `search <question...>` | The 5 API members that best match a plain-language question, deprecated ones left out | 0 |
+| `check [path...]` | field-notes' lint rules, plus calls the typings don't have or mark deprecated. With no path or `-`, checks a script read from stdin | 1 if it finds anything |
+
+All three take `--json`. `check` also takes `--manifest <file>`. Every command exits 2 on a usage error or a path that doesn't exist. `check` prints files it couldn't read on stderr.
 
 - [Vision and prototype results](docs/2026-12-05-vision.md)
 - [Spike 00: index and search prototype](spikes/00-index-prototype/)
