@@ -1,0 +1,58 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import MiniSearch from "minisearch";
+import { loadIndex } from "../src/index/load.ts";
+import { search } from "../src/search.ts";
+import { SEARCH_OPTIONS, searchRecords, type SearchRecord } from "../src/search-options.ts";
+
+// Question → acceptable answers, copied from spikes/00-index-prototype/search-eval.mjs.
+const CASES: [string, string[]][] = [
+  ["bind a variable to a fill", ["VariablesAPI.setBoundVariableForPaint"]],
+  ["load a font", ["PluginAPI.loadFontAsync"]],
+  ["main component of an instance", ["InstanceNode.getMainComponentAsync"]],
+  ["switch to another page", ["PluginAPI.setCurrentPageAsync"]],
+  ["export node as png", ["ExportMixin.exportAsync"]],
+  ["find node by id", ["PluginAPI.getNodeByIdAsync"]],
+  ["combine components into variants", ["PluginAPI.combineAsVariants"]],
+  ["store plugin data on a node", ["PluginDataMixin.setPluginData", "PluginDataMixin.setSharedPluginData"]],
+  ["create image from bytes", ["PluginAPI.createImage"]],
+  ["list local variables", ["VariablesAPI.getLocalVariablesAsync"]],
+  ["spacing between auto layout children", ["AutoLayoutMixin.itemSpacing"]],
+  ["add a link to text", ["NonResizableTextMixin.setRangeHyperlink", "BaseNonResizableTextMixin.setRangeHyperlink"]],
+  ["instance component properties", ["InstanceNode.setProperties", "InstanceNode.componentProperties"]],
+  ["load all pages", ["PluginAPI.loadAllPagesAsync"]],
+];
+
+test("search does at least as well as spike 00: 9 first, 13 in the top three", () => {
+  let top1 = 0;
+  let top3 = 0;
+  for (const [question, want] of CASES) {
+    const rank = search(question).findIndex((h) => want.includes(h.key));
+    if (rank === 0) top1++;
+    if (rank >= 0 && rank < 3) top3++;
+  }
+  assert.ok(top1 >= 9, `top1 ${top1}`);
+  assert.ok(top3 >= 13, `top3 ${top3}`);
+});
+
+test("the prebuilt index answers like a fresh one: the same keys, and scores equal to 1e-9", () => {
+  const fresh = new MiniSearch<SearchRecord>(SEARCH_OPTIONS);
+  fresh.addAll(searchRecords(loadIndex()));
+  for (const [question] of CASES) {
+    const expected = fresh
+      .search(question)
+      .filter((h) => !h.deprecated)
+      .slice(0, 5)
+      .map((h) => ({ key: h.id as string, score: h.score }));
+    const actual = search(question);
+    assert.deepEqual(actual.map((h) => h.key), expected.map((h) => h.key), question);
+    // A loaded index's scores can differ from a fresh one's in the last bits (seen: 3e-14).
+    actual.forEach((h, i) => assert.ok(Math.abs(h.score - expected[i]!.score) <= 1e-9 * expected[i]!.score, `${question}: ${h.key}`));
+  }
+});
+
+test("search drops deprecated members and honours the limit", () => {
+  const hits = search("get node by id", 10);
+  assert.equal(hits.length, 10);
+  assert.ok(!hits.some((h) => loadIndex().decls[h.key]!.deprecated), hits.map((h) => h.key).join(", "));
+});

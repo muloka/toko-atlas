@@ -2,11 +2,13 @@
 // Ported from spikes/00-index-prototype/build-index.mjs, with replacements, note links and meta added.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import MiniSearch from "minisearch";
 import { Node, Project, SyntaxKind, ts, type JSDocableNode, type Node as TsNode } from "ts-morph";
 import { readConfig } from "../src/config.ts";
 import type { ApiIndex, Decl, NoteEntry, Overload, TypeInfo } from "../src/index/types.ts";
 import { apiRefsInEntry, parseNoteEntries } from "../src/notes.ts";
 import { dataPath, packageRoot, vendorPath } from "../src/paths.ts";
+import { SEARCH_OPTIONS, searchRecords, type SearchRecord } from "../src/search-options.ts";
 
 const typingsDir = join(packageRoot(), "node_modules", "@figma", "plugin-typings");
 const typingsVersion: string = JSON.parse(readFileSync(join(typingsDir, "package.json"), "utf8")).version;
@@ -141,6 +143,12 @@ const json = JSON.stringify(index);
 mkdirSync(dirname(dataPath("api-index.json")), { recursive: true });
 writeFileSync(dataPath("api-index.json"), json);
 
+// The search index, prebuilt so search() only loads it.
+const searchIndex = new MiniSearch<SearchRecord>(SEARCH_OPTIONS);
+searchIndex.addAll(searchRecords(index));
+const searchJson = JSON.stringify(searchIndex);
+writeFileSync(dataPath("search-index.json"), searchJson);
+
 const declList = Object.values(decls);
 const ifaces = Object.values(types).filter((t) => t.kind === "interface");
 console.log(
@@ -148,5 +156,5 @@ console.log(
     `${ifaces.length} interfaces, ${Object.keys(types).length - ifaces.length} type aliases, ` +
     `${declList.length} declarations (${declList.filter((d) => d.deprecated).length} deprecated), ` +
     `${notes.length} note entries linked to ${declList.filter((d) => d.notes).length} declarations, ` +
-    `${Math.round(json.length / 1024)} KB`,
+    `${Math.round(json.length / 1024)} KB; data/search-index.json ${Math.round(searchJson.length / 1024)} KB`,
 );

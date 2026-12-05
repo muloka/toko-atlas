@@ -9,3 +9,8 @@ export function loadIndex(): ApiIndex {
   cached ??= JSON.parse(readFileSync(dataPath("api-index.json"), "utf8")) as ApiIndex;
   return cached;
 }
+
+/** data/search-index.json, MiniSearch's serialized index, as text for MiniSearch.loadJSON. */
+export function loadSearchIndex(): string {
+  return readFileSync(dataPath("search-index.json"), "utf8");
+}
