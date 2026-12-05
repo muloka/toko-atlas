@@ -1,0 +1,17 @@
+{
+  "findings": [
+    {
+      "id": "frozen-paint-method",
+      "rule": "frozen-paint-mutation",
+      "path": "dollar.js",
+      "line": 2
+    },
+    {
+      "id": "frozen-paint-method",
+      "rule": "frozen-paint-mutation",
+      "path": "tool.js",
+      "line": 2
+    }
+  ],
+  "negativeFor": []
+}

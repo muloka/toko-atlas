@@ -1,0 +1,53 @@
+{
+  "findings": [
+    {
+      "id": "sync-get-node-by-id",
+      "rule": "dynamic-page-sync-api",
+      "path": "both.js",
+      "line": 1
+    },
+    {
+      "id": "ui-web-storage",
+      "rule": "ui-blocked-storage",
+      "path": "both.js",
+      "line": 2
+    },
+    {
+      "id": "ui-web-storage",
+      "rule": "ui-blocked-storage",
+      "path": "dom-only.js",
+      "line": 2
+    },
+    {
+      "id": "ui-nonsecure-crypto",
+      "rule": "ui-nonsecure-crypto",
+      "path": "extra.htm",
+      "line": 3
+    },
+    {
+      "id": "ui-web-storage",
+      "rule": "ui-blocked-storage",
+      "path": "neither.js",
+      "line": 1
+    },
+    {
+      "id": "frozen-paint-method",
+      "rule": "frozen-paint-mutation",
+      "path": "neither.js",
+      "line": 2
+    },
+    {
+      "id": "ui-web-storage",
+      "rule": "ui-blocked-storage",
+      "path": "panel.js",
+      "line": 2
+    },
+    {
+      "id": "ui-nonsecure-crypto",
+      "rule": "ui-nonsecure-crypto",
+      "path": "widget.jsx",
+      "line": 2
+    }
+  ],
+  "negativeFor": []
+}

@@ -1,0 +1,4 @@
+# Only the spikes' installs. spec/fixtures/ has node_modules/ and dist/ folders on purpose.
+/spikes/*/node_modules/
+/spikes/*/plugin-api-index.json
+.DS_Store
