@@ -2,3 +2,9 @@
 /spikes/*/node_modules/
 /spikes/*/plugin-api-index.json
 .DS_Store
+
+# Generated: npm install, the field-notes checkout, built data and compiled output.
+/node_modules/
+/vendor/
+/data/
+/dist/

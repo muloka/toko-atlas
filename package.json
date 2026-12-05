@@ -1,0 +1,29 @@
+{
+  "name": "toko-atlas",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Figma Plugin API lookup and script checks for agents, from @figma/plugin-typings and the figma-plugin-field-notes",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/muloka/toko-atlas.git"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build:ts": "tsc -p .",
+    "fetch": "npm run build:ts && node dist/scripts/fetch-field-notes.js",
+    "build": "npm run fetch",
+    "test": "npm run build && node --test \"dist/test/**/*.test.js\""
+  },
+  "dependencies": {
+    "minisearch": "7.2.0"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "1.143.0",
+    "@types/node": "22.20.7",
+    "ts-morph": "28.0.0",
+    "typescript": "7.0.2"
+  }
+}
