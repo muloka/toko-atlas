@@ -7,8 +7,10 @@ import { join } from "node:path";
 import { packageRoot } from "../src/paths.ts";
 
 const CLI = join(packageRoot(), "dist", "src", "cli.js");
-const run = (args: string[], input?: string) =>
-  spawnSync(process.execPath, [CLI, ...args], { cwd: packageRoot(), input, encoding: "utf8" });
+// Without TOKO_ATLAS_LOG unless a test sets it, so the tests never write to a log you've turned on.
+const { TOKO_ATLAS_LOG: _ignored, ...baseEnv } = process.env;
+const run = (args: string[], input?: string, env: Record<string, string> = {}) =>
+  spawnSync(process.execPath, [CLI, ...args], { cwd: packageRoot(), input, encoding: "utf8", env: { ...baseEnv, ...env } });
 
 test("check <folder> --json gives the case's findings and exits 1", () => {
   const r = run(["check", "spec/fixtures/role-detection", "--json"]);
@@ -92,7 +94,7 @@ test("check exits 2 when a named file couldn't be checked, after printing what i
   const dir = mkdtempSync(join(tmpdir(), "atlas-cli-"));
   writeFileSync(join(dir, "script.txt"), "figma.getNodeById(1)");
   writeFileSync(join(dir, "code.js"), "figma.getStyleById(1)");
-  const r = spawnSync(process.execPath, [CLI, "check", "script.txt", "code.js"], { cwd: dir, encoding: "utf8" });
+  const r = spawnSync(process.execPath, [CLI, "check", "script.txt", "code.js"], { cwd: dir, encoding: "utf8", env: baseEnv });
   assert.equal(r.status, 2);
   assert.match(r.stdout, /^code\.js:1: \[dynamic-page-sync-api\]/);
   assert.match(r.stderr, /skipped: script\.txt \(not a JS\/TS or HTML file\)/);
@@ -110,4 +112,54 @@ test("--manifest with a script on stdin is a usage error", () => {
   const r = run(["check", "--manifest", "spec/fixtures/manifest-unreadable/manifest.json"], "figma.getNodeById(1)");
   assert.equal(r.status, 2);
   assert.match(r.stderr, /--manifest/);
+});
+
+// The usage log (TOKO_ATLAS_LOG): what agents asked, for stage 2's test set.
+
+const logFile = () => join(mkdtempSync(join(tmpdir(), "atlas-log-")), "usage.jsonl");
+const logLines = (file: string) => readFileSync(file, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+
+test("with TOKO_ATLAS_LOG, search logs the question and its results", () => {
+  const file = logFile();
+  assert.equal(run(["search", "load", "a", "font"], undefined, { TOKO_ATLAS_LOG: file }).status, 0);
+  const [entry, ...rest] = logLines(file);
+  assert.deepEqual(rest, []);
+  assert.equal(entry.command, "search");
+  assert.equal(entry.question, "load a font");
+  assert.equal(entry.results[0], "PluginAPI.loadFontAsync");
+  assert.equal(entry.results.length, 5);
+  assert.equal(entry.typings, "1.143.0");
+  assert.ok(!Number.isNaN(Date.parse(entry.time)));
+});
+
+test("with TOKO_ATLAS_LOG, lookup logs one line per name, with what it found", () => {
+  const file = logFile();
+  run(["lookup", "figma.loadFontAsync()", "figma.variables.getVariableByName", "node.setBoundVariable"], undefined, { TOKO_ATLAS_LOG: file });
+  assert.deepEqual(
+    logLines(file).map(({ command, query, result, key, keys, missingOn }) => ({ command, query, result, key, keys, missingOn })),
+    [
+      { command: "lookup", query: "figma.loadFontAsync()", result: "member", key: "PluginAPI.loadFontAsync", keys: undefined, missingOn: undefined },
+      { command: "lookup", query: "figma.variables.getVariableByName", result: "missing", key: undefined, keys: undefined, missingOn: "VariablesAPI" },
+      { command: "lookup", query: "node.setBoundVariable", result: "candidates", key: undefined, keys: ["SceneNodeMixin.setBoundVariable", "TextStyle.setBoundVariable"], missingOn: undefined },
+    ],
+  );
+});
+
+test("with TOKO_ATLAS_LOG, check logs finding ids and lines, never the code", () => {
+  const file = logFile();
+  const code = "const secretMarker = 1;\nfigma.getNodeById('1:2');";
+  run(["check"], code, { TOKO_ATLAS_LOG: file });
+  const [entry] = logLines(file);
+  assert.deepEqual(
+    { command: entry.command, input: entry.input, checked: entry.checked, skipped: entry.skipped, findings: entry.findings },
+    { command: "check", input: "code", checked: 1, skipped: 0, findings: [{ id: "sync-get-node-by-id", line: 2 }] },
+  );
+  assert.ok(!readFileSync(file, "utf8").includes("secretMarker"));
+});
+
+test("a log that can't be written doesn't change the result", () => {
+  const r = run(["search", "load", "a", "font"], undefined, { TOKO_ATLAS_LOG: "/dev/null/usage.jsonl" });
+  assert.equal(r.status, 0);
+  assert.equal(r.stderr, "");
+  assert.ok(r.stdout.startsWith("PluginAPI.loadFontAsync"));
 });

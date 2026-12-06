@@ -9,6 +9,7 @@ import type { ApiIndex, NoteEntry } from "./index/types.ts";
 import { lookup, type LookupResult } from "./lookup.ts";
 import { search } from "./search.ts";
 import type { Finding } from "./types.ts";
+import { logUsage } from "./usage-log.ts";
 
 const USAGE = `Usage:
   toko-atlas lookup <name>...       What the typings say about figma.a.b, Type.member, Type or a member name
@@ -104,6 +105,17 @@ function main(argv: string[]): number {
       if (!args.length) throw new UsageError("lookup needs a name, such as figma.variables.getLocalVariablesAsync");
       const index = loadIndex();
       const results = args.map((q) => lookup(index, q));
+      logUsage(
+        results.map((r) => ({
+          command: "lookup",
+          typings: index.meta.typings,
+          query: r.query,
+          result: r.kind,
+          ...(r.kind === "member" ? { key: r.key } : {}),
+          ...(r.kind === "candidates" ? { keys: r.keys.slice(0, 10), count: r.keys.length } : {}),
+          ...(r.kind === "missing" && r.missingOn ? { missingOn: r.missingOn, member: r.member } : {}),
+        })),
+      );
       out(values.json ? JSON.stringify(results, null, 2) : results.map((r) => formatLookup(r, index)).join("\n\n"));
       return results.some((r) => r.kind === "missing") ? 1 : 0;
     }
@@ -111,6 +123,7 @@ function main(argv: string[]): number {
       const question = args.join(" ").trim();
       if (!question) throw new UsageError("search needs a question, such as: search bind a variable to a fill");
       const hits = search(question);
+      logUsage([{ command: "search", typings: loadIndex().meta.typings, question, results: hits.map((h) => h.key) }]);
       if (values.json) out(JSON.stringify(hits, null, 2));
       else {
         const index = loadIndex();
@@ -132,6 +145,16 @@ function main(argv: string[]): number {
       const result = check(
         fromStdin ? { kind: "code", code: readStdin() } : { kind: "paths", paths: args, manifest: values.manifest },
       );
+      logUsage([
+        {
+          command: "check",
+          typings: loadIndex().meta.typings,
+          input: fromStdin ? "code" : "paths",
+          checked: result.checked,
+          skipped: result.skipped.length,
+          findings: result.findings.map((f) => ({ id: f.id, line: f.line })),
+        },
+      ]);
       if (values.json) out(JSON.stringify(result, null, 2));
       else for (const f of result.findings) out(formatFinding(f));
       for (const s of result.skipped) process.stderr.write(`skipped: ${s.path} (${s.reason})\n`);

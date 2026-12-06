@@ -34,3 +34,12 @@ All three take `--json`. `check` also takes `--manifest <file>`, for paths only.
 - [Vision and prototype results](docs/2026-12-05-vision.md)
 - [Spike 00: index and search prototype](spikes/00-index-prototype/)
 - [Spec: files and roles](spec/files-and-roles.md), meaning which code `atlas_check` checks and as what
+
+### Logging what agents ask (optional)
+
+Set `TOKO_ATLAS_LOG` to a file path, and each command appends one JSON line to it: the `search` question and its results, each `lookup` name and what it resolved to, and `check`'s finding ids and lines. It never records a checked script's code or file paths. It's off by default, and a log that can't be written never changes a command's result. Real questions from this log become stage 2's search tests.
+
+```bash
+export TOKO_ATLAS_LOG="$HOME/.toko-atlas/usage.jsonl"
+```
+
