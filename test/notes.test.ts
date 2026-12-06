@@ -50,8 +50,8 @@ test("every rule's note#entry is a parsed entry anchor", () => {
   for (const r of rules) assert.ok(anchors.has(`${r.note}#${r.entry}`), `${r.note}#${r.entry}`);
 });
 
-test("70 entries across 14 note files", () => {
-  assert.equal(index.notes.length, 70);
+test("73 entries across 14 note files (field-notes v5.2.0)", () => {
+  assert.equal(index.notes.length, 73);
   assert.equal(new Set(index.notes.map((e) => e.note)).size, 14);
 });
 
@@ -70,6 +70,12 @@ test("apiRefsInEntry: chains, Type.member, receiver.member and bare names with a
   assert.deepEqual(apiRefsInEntry("`rect.setBoundVariable('fills', v)`", index).sort(), ["SceneNodeMixin.setBoundVariable", "TextStyle.setBoundVariable"]);
   assert.equal(apiRefsInEntry("`fills`", index).length, 4);
   assert.deepEqual(apiRefsInEntry("`name`, `id`, `type`, `node.name`, `'fills'`", index), []);
+});
+
+test("name, id and type don't link even in a full chain: notes use them in examples, not as their subject", () => {
+  // field-notes v5.2.0's closePlugin entry has `figma.currentPage.name` as example code.
+  assert.deepEqual(apiRefsInEntry("`figma.currentPage.name`, `figma.root.id`, `figma.currentPage.type`", index), []);
+  assert.deepEqual(apiRefsInEntry("`figma.currentPage.selection`", index), ["PageNode.selection"]);
 });
 
 test("no note links a bare name, id or type", () => {

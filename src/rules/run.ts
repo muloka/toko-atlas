@@ -1,8 +1,8 @@
 // Runs field-notes rules on one chunk, as rules/README.md "Matching" and "Guard kinds" specify,
-// following _lint_code_chunk and _guard_skips in field-notes v5.1.1 scripts/lint_plugin.py.
+// following _lint_code_chunk, _guard_skips and _single_guard_skips in field-notes v5.2.0 scripts/lint_plugin.py.
 import { scanText } from "../lexer.ts";
 import type { Chunk, Finding, Role, Scan } from "../types.ts";
-import type { CompiledRule, RuleRole, RunContext } from "./types.ts";
+import type { CompiledGuard, CompiledRule, RuleRole, RunContext } from "./types.ts";
 
 const PLACEHOLDER = /\{([A-Za-z][A-Za-z0-9]*)\}/g;
 const UNCLOSED_LITERAL_CHARS = 240;
@@ -52,16 +52,17 @@ function braceObject(text: string, open: number): string {
 }
 
 // skipIfProjectMatches results, per context and rule, so a project is scanned once per rule.
+// The cache is per rule because that guard can only be a rule's sole guard, never one an anyOf lists.
 const projectMatchCache = new WeakMap<RunContext, Map<string, boolean>>();
 
-function projectMatches(rule: CompiledRule, ctx: RunContext): boolean {
-  if (rule.guard?.kind !== "skipIfProjectMatches") return false;
+function projectMatches(rule: CompiledRule, g: CompiledGuard, ctx: RunContext): boolean {
+  if (g.guard.kind !== "skipIfProjectMatches") return false;
   let cache = projectMatchCache.get(ctx);
   if (!cache) projectMatchCache.set(ctx, (cache = new Map()));
   let hit = cache.get(rule.id);
   if (hit === undefined) {
-    const { scan, role } = rule.guard.params;
-    hit = ctx.projectFiles.some((f) => roleApplies(role, f.role) && rule.guardRegex!.test(scanText(f.text, scan)));
+    const { scan, role } = g.guard.params;
+    hit = ctx.projectFiles.some((f) => roleApplies(role, f.role) && g.regex!.test(scanText(f.text, scan)));
     cache.set(rule.id, hit);
   }
   return hit;
@@ -84,24 +85,26 @@ export function runRules(chunk: Chunk, rules: CompiledRule[], ctx: RunContext): 
     if (!roleApplies(rule.role, chunk.role)) continue;
     if (rule.dynamicPageOnly && !ctx.dynamicPage) continue;
     const { text, starts, lines } = scanned(rule.scan);
-    let assigned: Map<string, number[]> | undefined;
+    // skipIfReceiverAssignedAbove's assignments, per listed guard: each keeps its own (rules/README.md, anyOf).
+    const assignedBy = new Map<number, Map<string, number[]>>();
 
-    const skips = (m: RegExpExecArray, relLine: number): boolean => {
-      const guard = rule.guard;
-      if (guard === null) return false;
+    const guardSkips = (g: CompiledGuard, i: number, m: RegExpExecArray, relLine: number): boolean => {
+      const guard = g.guard;
       switch (guard.kind) {
         case "skipIfReceiverAssignedAbove": {
           const recv = m[guard.params.receiverGroup];
           if (!recv) return false;
+          let assigned = assignedBy.get(i);
           if (!assigned) {
             assigned = new Map();
-            for (const am of text.matchAll(rule.guardRegex!)) {
+            for (const am of text.matchAll(g.regex!)) {
               const name = am[guard.params.assignReceiverGroup];
               if (name === undefined) continue;
               const list = assigned.get(name) ?? [];
               list.push(lineIndex(starts, am.index));
               assigned.set(name, list);
             }
+            assignedBy.set(i, assigned);
           }
           return (assigned.get(recv) ?? []).some((a) => relLine - a >= 0 && relLine - a <= guard.params.linesAbove);
         }
@@ -110,9 +113,9 @@ export function runRules(chunk: Chunk, rules: CompiledRule[], ctx: RunContext): 
           return window.join("\n").includes(guard.params.text);
         }
         case "skipIfCaptureMatches":
-          return rule.guardRegex!.test(m[guard.params.group] ?? "");
+          return g.regex!.test(m[guard.params.group] ?? "");
         case "skipIfProjectMatches":
-          return projectMatches(rule, ctx);
+          return projectMatches(rule, g, ctx);
         case "skipIfObjectLiteralContains":
           return braceObject(text, m.index + m[0].length - 1).includes(guard.params.text);
       }
@@ -120,7 +123,7 @@ export function runRules(chunk: Chunk, rules: CompiledRule[], ctx: RunContext): 
 
     for (const m of text.matchAll(rule.regex)) {
       const relLine = lineIndex(starts, m.index);
-      if (skips(m, relLine)) continue;
+      if (rule.guards.some((g, i) => guardSkips(g, i, m, relLine))) continue;
       findings.push({
         id: rule.id,
         rule: rule.rule,

@@ -1,14 +1,8 @@
-// The rule format of field-notes rules/lint-rules.json, schemaVersion 1 (rules/README.md).
+// The rule format of field-notes rules/lint-rules.json, schemaVersion 1 (rules/README.md, v5.2.0).
 import type { Role, Scan } from "../types.ts";
 
-export type GuardKind =
-  | "skipIfReceiverAssignedAbove"
-  | "skipIfTextWithinLinesAbove"
-  | "skipIfCaptureMatches"
-  | "skipIfProjectMatches"
-  | "skipIfObjectLiteralContains";
-
-export type Guard =
+/** A guard other than anyOf. */
+export type SingleGuard =
   | {
       kind: "skipIfReceiverAssignedAbove";
       params: { receiverGroup: number; assignPattern: string; assignReceiverGroup: number; linesAbove: number };
@@ -17,6 +11,11 @@ export type Guard =
   | { kind: "skipIfCaptureMatches"; params: { group: number; pattern: string } }
   | { kind: "skipIfProjectMatches"; params: { pattern: string; scan: Scan; role: RuleRole } }
   | { kind: "skipIfObjectLiteralContains"; params: { text: string } };
+
+/** anyOf skips a match when any guard it lists would. It can't list anyOf or skipIfProjectMatches. */
+export type Guard = SingleGuard | { kind: "anyOf"; params: { guards: SingleGuard[] } };
+
+export type GuardKind = Guard["kind"];
 
 export type RuleRole = "worker" | "ui" | "any";
 
@@ -35,11 +34,17 @@ export interface RuleData {
   entry: string;
 }
 
+export interface CompiledGuard {
+  guard: SingleGuard;
+  /** Its assignPattern (with `g`) or pattern (without), when it has one. */
+  regex?: RegExp;
+}
+
 export type CompiledRule = RuleData & {
   /** The pattern, with `g`, plus `m` for "multiline". */
   regex: RegExp;
-  /** The guard's assignPattern (with `g`) or pattern (without), when it has one. */
-  guardRegex?: RegExp;
+  /** The guard as a list: none, the one guard, or what an anyOf lists. A match is skipped when any of them would. */
+  guards: CompiledGuard[];
 };
 
 /** A JS/TS file of the project, as written, for skipIfProjectMatches. */

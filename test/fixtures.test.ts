@@ -19,10 +19,10 @@ const sets = [
   { name: "atlas", dir: join(packageRoot(), "spec", "fixtures") },
 ];
 
-test("there are 8 field-notes cases and 4 Atlas cases", () => {
+test("there are 11 field-notes cases and 4 Atlas cases", () => {
   assert.deepEqual(
     sets.map((s) => readdirSync(s.dir, { withFileTypes: true }).filter((d) => d.isDirectory()).length),
-    [8, 4],
+    [11, 4],
   );
 });
 

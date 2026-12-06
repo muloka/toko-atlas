@@ -53,6 +53,8 @@ const CODE_SPAN = /`([^`\n]+)`/g;
 const FENCED = /^[ \t]*(```|~~~)[^\n]*\n[\s\S]*?^[ \t]*\1[^\n]*$/gm;
 const CHAIN = /^[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*$/;
 const MAX_OWNERS = 5;
+// Notes use these in example code, never as their subject, so linking them would only add noise to lookups.
+const NEVER_LINKED = new Set(["name", "id", "type"]);
 
 const ownersCache = new WeakMap<ApiIndex, Map<string, string[]>>();
 function declsByMember(index: ApiIndex): Map<string, string[]> {
@@ -72,7 +74,8 @@ function declsByMember(index: ApiIndex): Map<string, string[]> {
  * The declarations an entry's inline code spans mention:
  * - `figma.a.b` chains and `Type.member`, resolved through the index;
  * - `receiver.member` with any other receiver, and a bare `member`, link every declaration of that member,
- *   unless more than 5 types declare it (so `name`, `id` and `type` link nothing).
+ *   unless more than 5 types declare it.
+ * `name`, `id` and `type` never link, even at the end of a full chain such as `figma.currentPage.name`.
  * A trailing call, `(…)`, is dropped first. Fenced code blocks don't count.
  */
 export function apiRefsInEntry(body: string, index: ApiIndex): string[] {
@@ -84,6 +87,7 @@ export function apiRefsInEntry(body: string, index: ApiIndex): string[] {
     if (paren !== -1) text = text.slice(0, paren);
     if (!CHAIN.test(text)) continue;
     const parts = text.split(".");
+    if (NEVER_LINKED.has(parts[parts.length - 1]!)) continue;
     if (parts.length > 1) {
       const hit = resolveChain(index, parts);
       if (hit && "key" in hit) {

@@ -99,6 +99,22 @@ test("skipIfTextWithinLinesAbove: figma.mixed up to 6 lines above skips", () => 
   assert.deepEqual(ids(run(guard + filler(6) + load)), ["mixed-font-load-direct"]);
 });
 
+test("mixed-font-load: text made by figma.createText() up to 5 lines above skips (v5.2.0)", () => {
+  const make = "const t = figma.createText();\n";
+  const load = "await figma.loadFontAsync(t.fontName);";
+  assert.deepEqual(ids(run(make + filler(4) + load)), []);
+  assert.deepEqual(ids(run(make + filler(5) + load)), ["mixed-font-load-direct"]);
+  assert.deepEqual(ids(run("const u = figma.createText();\n" + load)), ["mixed-font-load-direct"]);
+});
+
+test("mixed-font-load: a new sticky's text skips, a new connector's doesn't", () => {
+  assert.deepEqual(ids(run("const s = figma.createSticky();\nawait figma.loadFontAsync(s.text.fontName);")), []);
+  // A new connector's label font reads as { family: "", style: "" }, so loading it throws (field-notes v5.2.0).
+  assert.deepEqual(ids(run("const c = figma.createConnector();\nawait figma.loadFontAsync(c.text.fontName);")), [
+    "mixed-font-load-direct",
+  ]);
+});
+
 test("skipIfCaptureMatches: a valid namespace skips", () => {
   assert.deepEqual(ids(run("node.setSharedPluginData('ns1', 'k', 'v');")), []);
   assert.deepEqual(ids(run("node.setSharedPluginData('a-b', 'k', 'v');")), ["shared-namespace-invalid"]);
@@ -144,4 +160,52 @@ test("ui rules don't run on a worker chunk, and both gets both", () => {
     ids(run("localStorage.setItem('a', 'b');\nfigma.getNodeById('1:2');", { role: "both" })),
     ["sync-get-node-by-id", "ui-web-storage"],
   );
+});
+
+// anyOf, on a one-rule file of our own, so these don't depend on the pinned rules
+
+function oneRule(guard: unknown) {
+  const rule = {
+    id: "t", rule: "t", pattern: "use\\((\\w+)\\.p\\)", flags: [], scan: "codeOnly", role: "worker",
+    dynamicPageOnly: false, captures: {}, guard, message: "m", note: "notes/x.md", entry: "x",
+  };
+  return { schemaVersion: 1, rules: [rule] };
+}
+const assignedBy = (call: string) => ({
+  kind: "skipIfReceiverAssignedAbove",
+  params: { receiverGroup: 1, assignPattern: `(\\w+) = ${call}\\(`, assignReceiverGroup: 1, linesAbove: 3 },
+});
+const textAbove = (text: string) => ({ kind: "skipIfTextWithinLinesAbove", params: { text, linesAbove: 1 } });
+function runOwn(guard: unknown, text: string) {
+  return ids(runRules({ path: "code.js", role: "worker", firstLine: 1, text }, loadRules(oneRule(guard)), {
+    dynamicPage: true,
+    projectFiles: [{ role: "worker", text }],
+  }));
+}
+
+test("anyOf skips a match when any listed guard would", () => {
+  const guard = { kind: "anyOf", params: { guards: [textAbove("ready()"), assignedBy("make")] } };
+  assert.deepEqual(runOwn(guard, "use(x.p);"), ["t"]);
+  assert.deepEqual(runOwn(guard, "ready();\nuse(x.p);"), []);
+  assert.deepEqual(runOwn(guard, "x = make();\nuse(x.p);"), []);
+});
+
+test("anyOf: each listed guard finds its own assignments", () => {
+  // Sharing one assignment list per rule would reuse the first guard's (no x) for the second.
+  const guard = { kind: "anyOf", params: { guards: [assignedBy("other"), assignedBy("make")] } };
+  assert.deepEqual(runOwn(guard, "x = make();\nuse(x.p);"), []);
+});
+
+test("rejects an anyOf that's empty, nested, lists skipIfProjectMatches or an unknown kind, or has other params", () => {
+  const bad = [
+    { kind: "anyOf", params: { guards: [] } },
+    { kind: "anyOf", params: { guards: [{ kind: "anyOf", params: { guards: [assignedBy("make")] } }] } },
+    { kind: "anyOf", params: { guards: [{ kind: "skipIfProjectMatches", params: { pattern: "x", scan: "raw", role: "worker" } }] } },
+    { kind: "anyOf", params: { guards: [{ kind: "skipIfSomethingNew", params: {} }] } },
+    { kind: "anyOf", params: { guards: [assignedBy("make")], extra: 1 } },
+    { kind: "anyOf", params: { guards: [{ kind: "skipIfTextWithinLinesAbove", params: { text: "x" } }] } },
+  ];
+  for (const guard of bad) assert.throws(() => loadRules(oneRule(guard)), RuleFileError, JSON.stringify(guard));
+  assert.throws(() => loadRules(oneRule(bad[3])), /skipIfSomethingNew/);
+  assert.doesNotThrow(() => loadRules(oneRule({ kind: "anyOf", params: { guards: [assignedBy("make")] } })));
 });
