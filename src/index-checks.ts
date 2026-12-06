@@ -1,5 +1,6 @@
 // Typings checks: calls the typings don't have, or mark deprecated on every overload. Only Atlas makes these;
-// field-notes' linter can't see them (docs/2026-12-05-vision.md, question 4).
+// field-notes' linter can't see them (docs/2026-12-05-vision.md, question 4). Under "documentAccess":
+// "dynamic-page", a deprecated call whose typings say it will throw gets its own rule, so it stands out.
 import { scanText } from "./lexer.ts";
 import { resolveChain } from "./index/resolve.ts";
 import { own, type ApiIndex, type Decl } from "./index/types.ts";
@@ -47,13 +48,28 @@ function fullyDeprecatedMethods(index: ApiIndex): Map<string, string[]> {
   return map;
 }
 
-function deprecatedMessage(shown: string, decl: Decl, typings: string): string {
+export interface IndexCheckOptions {
+  /** The manifest has "documentAccess": "dynamic-page" (or there's no manifest). */
+  dynamicPage: boolean;
+}
+
+/** The finding for a fully deprecated API: throws-under-dynamic-page when it will throw here, else deprecated-api. */
+function deprecatedFinding(shown: string, decl: Decl, throws: boolean, typings: string): Pick<Finding, "id" | "rule" | "message"> {
   const use = decl.replacement ? `; use \`${decl.replacement}\` instead` : "";
-  return `\`${shown}\` is deprecated in @figma/plugin-typings ${typings}${use}.`;
+  if (throws) {
+    return {
+      id: "index-throws-under-dynamic-page",
+      rule: "throws-under-dynamic-page",
+      message:
+        `\`${shown}\` throws when the plugin manifest has "documentAccess": "dynamic-page" ` +
+        `(deprecated in @figma/plugin-typings ${typings})${use}.`,
+    };
+  }
+  return { id: "index-deprecated-member", rule: "deprecated-api", message: `\`${shown}\` is deprecated in @figma/plugin-typings ${typings}${use}.` };
 }
 
 /** Typings findings for one chunk: worker and both chunks only, over its codeOnly text. Each API once per line. */
-export function indexFindings(chunk: Chunk, index: ApiIndex): Finding[] {
+export function indexFindings(chunk: Chunk, index: ApiIndex, opts: IndexCheckOptions): Finding[] {
   if (chunk.role === "ui") return [];
   const text = scanText(chunk.text, "codeOnly");
   const starts = lineStarts(text);
@@ -83,14 +99,8 @@ export function indexFindings(chunk: Chunk, index: ApiIndex): Finding[] {
       }
       const decl = own(index.decls, hit.key)!;
       if (decl.deprecated) {
-        findings.push({
-          ...base,
-          id: "index-deprecated-member",
-          rule: "deprecated-api",
-          line: lineAt(offset),
-          message: deprecatedMessage(parts.join("."), decl, typings),
-          api: hit.key,
-        });
+        const throws = opts.dynamicPage && decl.throwsUnderDynamicPage === true;
+        findings.push({ ...base, ...deprecatedFinding(parts.join("."), decl, throws, typings), line: lineAt(offset), api: hit.key });
       }
     }
   }
@@ -100,14 +110,10 @@ export function indexFindings(chunk: Chunk, index: ApiIndex): Finding[] {
     const keys = deprecated.get(m[1]!);
     if (!keys) continue;
     const decl = index.decls[keys[0]!]!;
-    findings.push({
-      ...base,
-      id: "index-deprecated-member",
-      rule: "deprecated-api",
-      line: lineAt(m.indices![1]![0]),
-      message: deprecatedMessage(keys.length === 1 ? keys[0]! : `.${m[1]}()`, decl, typings),
-      api: keys[0]!,
-    });
+    // Through an unknown receiver, it throws only if every member of that name does.
+    const throws = opts.dynamicPage && keys.every((k) => index.decls[k]!.throwsUnderDynamicPage);
+    const shown = keys.length === 1 ? keys[0]! : `.${m[1]}()`;
+    findings.push({ ...base, ...deprecatedFinding(shown, decl, throws, typings), line: lineAt(m.indices![1]![0]), api: keys[0]! });
   }
 
   // Each API at most once per line: a call matched as a chain and as .name( is one finding.

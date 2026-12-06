@@ -5,6 +5,8 @@ export interface Overload {
   text: string;
   doc?: string;
   deprecated?: true;
+  /** Its @deprecated text says it will throw when the manifest has "documentAccess": "dynamic-page". */
+  throwsUnderDynamicPage?: true;
 }
 
 export interface NoteRef {
@@ -23,6 +25,8 @@ export interface Decl {
   readonly?: true;
   /** A property whose type is a plain type name, such as variables: VariablesAPI. */
   typeRef?: string;
+  /** Set only when every overload will throw under "documentAccess": "dynamic-page". */
+  throwsUnderDynamicPage?: true;
   /** For a deprecated member, the first {@link} of its @deprecated text, as Owner.member. */
   replacement?: string;
   notes?: NoteRef[];

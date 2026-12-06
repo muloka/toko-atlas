@@ -35,7 +35,7 @@ test("the vision doc's 6-line sample gives one finding per line", () => {
 });
 
 test("a deprecated member names its replacement", () => {
-  const found = code("const v = figma.variables.getLocalVariables();");
+  const found = code("const v = figma.variables.getLocalVariables();", { dynamicPage: false });
   assert.deepEqual(found.map((f) => [f.id, f.rule, f.api]), [["index-deprecated-member", "deprecated-api", "VariablesAPI.getLocalVariables"]]);
   assert.equal(
     found[0]!.message,
@@ -48,8 +48,44 @@ test("a field-notes finding about the same API on the same line replaces the typ
   assert.deepEqual(pairs("figma.getNodeById(id);", { dynamicPage: false }), [[1, "index-deprecated-member"]]);
 });
 
+test("under dynamic-page, a deprecated call that will throw gets its own finding", () => {
+  const found = code("const v = figma.variables.getVariableById(id);");
+  assert.deepEqual(found.map((f) => [f.id, f.rule, f.source, f.api]), [
+    ["index-throws-under-dynamic-page", "throws-under-dynamic-page", "typings", "VariablesAPI.getVariableById"],
+  ]);
+  assert.equal(
+    found[0]!.message,
+    "`figma.variables.getVariableById` throws when the plugin manifest has \"documentAccess\": \"dynamic-page\" " +
+      "(deprecated in @figma/plugin-typings 1.143.0); use `VariablesAPI.getVariableByIdAsync` instead.",
+  );
+});
+
+test("without dynamic-page, the same call is only deprecated", () => {
+  assert.deepEqual(pairs("figma.variables.getVariableById(id);", { dynamicPage: false }), [[1, "index-deprecated-member"]]);
+});
+
+test("a deprecated call that doesn't throw stays deprecated-api under dynamic-page", () => {
+  assert.deepEqual(pairs("const grid = figma.getSlideGrid();"), [[1, "index-deprecated-member"]]);
+});
+
+test("a throwing method is found through any receiver", () => {
+  const found = code("text.setRangeTextStyleId(0, 4, id);");
+  assert.deepEqual(found.map((f) => [f.id, f.api]), [["index-throws-under-dynamic-page", "BaseNonResizableTextMixin.setRangeTextStyleId"]]);
+  assert.match(found[0]!.message, /^`BaseNonResizableTextMixin\.setRangeTextStyleId` throws when /);
+});
+
+test("a folder's manifest decides: dynamic-page throws, without it only deprecated", () => {
+  const dir = mkdtempSync(join(tmpdir(), "atlas-check-"));
+  writeFileSync(join(dir, "code.js"), "figma.variables.getVariableById(id);\n");
+  const ids = () => check({ kind: "paths", paths: [dir] }).findings.map((f) => f.id);
+  writeFileSync(join(dir, "manifest.json"), JSON.stringify({ main: "code.js", documentAccess: "dynamic-page" }));
+  assert.deepEqual(ids(), ["index-throws-under-dynamic-page"]);
+  writeFileSync(join(dir, "manifest.json"), JSON.stringify({ main: "code.js" }));
+  assert.deepEqual(ids(), ["index-deprecated-member"]);
+});
+
 test("a deprecated method is found through any receiver", () => {
-  const found = code("const all = await vars.getLocalVariableCollections();");
+  const found = code("const all = await vars.getLocalVariableCollections();", { dynamicPage: false });
   assert.deepEqual(found.map((f) => [f.id, f.api]), [["index-deprecated-member", "VariablesAPI.getLocalVariableCollections"]]);
   assert.match(found[0]!.message, /use `VariablesAPI\.getLocalVariableCollectionsAsync` instead\.$/);
 });
@@ -67,7 +103,7 @@ test("a chain split across lines reports the missing member's line", () => {
 
 test("Review Focus 5: chains Atlas can't fully resolve give no unknown-API finding", () => {
   assert.deepEqual(pairs("figma['getNodeById'](id);"), []);
-  assert.deepEqual(pairs("figma.variables?.getLocalVariables();"), [[1, "index-deprecated-member"]]);
+  assert.deepEqual(pairs("figma.variables?.getLocalVariables();"), [[1, "index-throws-under-dynamic-page"]]);
   assert.deepEqual(pairs("const v = await figma\n  .variables\n  .getLocalVariablesAsync();"), []);
   assert.deepEqual(pairs("const f = figma.currentPage.selection[0].fills;"), []);
 });

@@ -62,6 +62,20 @@ test("a typings finding has no link", () => {
   );
 });
 
+test("a call that will throw under dynamic-page is labelled throws-under-dynamic-page", () => {
+  const r = run(["check"], "const v = figma.variables.getVariableById(id);");
+  assert.equal(r.status, 1, r.stderr);
+  assert.ok(r.stdout.startsWith("<code>:1: [throws-under-dynamic-page] `figma.variables.getVariableById` throws when"), r.stdout);
+});
+
+test("lookup says when a member, or one overload, throws under dynamic-page", () => {
+  const member = run(["lookup", "figma.variables.getVariableById"]);
+  assert.equal(member.stdout.split("\n")[0], "VariablesAPI.getVariableById  [method, deprecated, throws under dynamic-page]");
+  const overload = run(["lookup", "figma.variables.createVariable"]);
+  assert.match(overload.stdout, /\(deprecated overload; throws under dynamic-page\)/);
+  assert.doesNotMatch(run(["lookup", "figma.getSlideGrid"]).stdout, /throws/);
+});
+
 test("check on a path that doesn't exist exits 2", () => {
   const r = run(["check", "does/not/exist"]);
   assert.equal(r.status, 2);

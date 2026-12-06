@@ -50,6 +50,10 @@ function replacementOf(owner: string, deprecatedText: string): string | undefine
   return m[1]!.includes(".") ? m[1] : `${owner}.${m[1]}`;
 }
 
+// "This function will throw an exception if the plugin manifest contains `"documentAccess": "dynamic-page"`", and
+// "Accessing this property will throw…". Not "read-only if the manifest contains…": that's a write, not a throw.
+const THROWS_UNDER_DYNAMIC_PAGE = /\bwill throw\b[^.]*"documentAccess":\s*"dynamic-page"/;
+
 const decls: Record<string, Decl> = {};
 const types: Record<string, TypeInfo> = {};
 
@@ -63,6 +67,7 @@ function addDecl(owner: string, name: string, declarations: TsNode[]) {
     text: d.getText().replace(/\s+/g, " ").trim(),
     ...(docs[i]!.doc ? { doc: docs[i]!.doc } : {}),
     ...(docs[i]!.deprecated ? { deprecated: true as const } : {}),
+    ...(docs[i]!.deprecated && THROWS_UNDER_DYNAMIC_PAGE.test(docs[i]!.deprecatedText) ? { throwsUnderDynamicPage: true as const } : {}),
   }));
   const entry: Decl = {
     kind: Node.isMethodSignature(first) ? "method" : "property",
@@ -73,6 +78,7 @@ function addDecl(owner: string, name: string, declarations: TsNode[]) {
     entry.deprecated = true;
     const replacement = docs.map((d) => replacementOf(owner, d.deprecatedText)).find(Boolean);
     if (replacement) entry.replacement = replacement;
+    if (overloads.every((o) => o.throwsUnderDynamicPage)) entry.throwsUnderDynamicPage = true;
   }
   if (Node.isPropertySignature(first)) {
     if (first.isReadonly()) entry.readonly = true;

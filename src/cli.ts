@@ -50,9 +50,15 @@ function formatLookup(r: LookupResult, index: ApiIndex): string {
     case "member": {
       const owner = r.key.split(".")[0]!;
       const where = r.via !== owner ? `  (on ${r.via}, declared in ${owner})` : "";
-      const flags = [r.decl.kind, r.decl.readonly && "readonly", r.decl.deprecated && "deprecated"].filter(Boolean).join(", ");
+      const throws = "throws under dynamic-page";
+      const flags = [r.decl.kind, r.decl.readonly && "readonly", r.decl.deprecated && "deprecated", r.decl.throwsUnderDynamicPage && throws]
+        .filter(Boolean)
+        .join(", ");
       const lines = [`${r.key}  [${flags}]${where}`];
-      for (const s of r.decl.signatures) lines.push(`  ${s.text}${s.deprecated && !r.decl.deprecated ? "   (deprecated overload)" : ""}`);
+      for (const s of r.decl.signatures) {
+        const note = s.deprecated && !r.decl.deprecated ? `   (deprecated overload${s.throwsUnderDynamicPage ? `; ${throws}` : ""})` : "";
+        lines.push(`  ${s.text}${note}`);
+      }
       if (r.decl.deprecated) lines.push(r.decl.replacement ? `  Deprecated: use ${r.decl.replacement} instead.` : "  Deprecated.");
       lines.push(r.decl.doc ? indent(r.decl.doc) : "  (no doc)");
       return [...lines, ...formatNotes(r.notes)].join("\n");

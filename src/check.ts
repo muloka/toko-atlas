@@ -28,8 +28,9 @@ export function check(input: CheckInput, opts: LintOptions = {}): CheckResult {
 
   // A field-notes finding about the same API on the same line says it better, with the live-verified fix.
   const covered = new Set(fieldNotes.flatMap((f) => (API_MAP[f.id] ?? []).map((e) => `${f.path}\0${f.line}\0${e.api}`)));
+  const dynamicPage = opts.dynamicPage ?? collected.dynamicPage;
   const typings = collected.chunks
-    .flatMap((chunk) => indexFindings(chunk, index))
+    .flatMap((chunk) => indexFindings(chunk, index, { dynamicPage }))
     .filter((f) => !covered.has(`${f.path}\0${f.line}\0${f.api}`));
 
   return { findings: sortFindings([...fieldNotes, ...typings]), skipped: collected.skipped, checked: collected.checked };

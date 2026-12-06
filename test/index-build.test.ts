@@ -36,6 +36,30 @@ test("deprecation is tracked per overload", () => {
   assert.equal(d.replacement, undefined);
 });
 
+test("a deprecation that says the call will throw under dynamic-page is flagged", () => {
+  const throws = (key: string) => index.decls[key]!.throwsUnderDynamicPage;
+  assert.equal(throws("VariablesAPI.getVariableById"), true);
+  assert.equal(throws("BaseNonResizableTextMixin.setRangeTextStyleId"), true);
+  assert.equal(throws("ComponentNode.instances"), true); // "Accessing this property will throw…"
+  assert.equal(throws("PluginAPI.getSlideGrid"), undefined); // deprecated, but doesn't throw
+  assert.equal(throws("DeprecatedBackgroundMixin.backgroundStyleId"), undefined); // read-only under dynamic-page, not a throw
+  assert.equal(throws("VariablesAPI.getVariableByIdAsync"), undefined);
+});
+
+test("a throwing overload is flagged on its own, not its member", () => {
+  const d = index.decls["VariablesAPI.createVariable"]!;
+  assert.equal(d.throwsUnderDynamicPage, undefined);
+  assert.deepEqual(d.signatures.map((s) => s.throwsUnderDynamicPage), [true, undefined]);
+});
+
+test("typings 1.143.0 has 20 'will throw under dynamic-page' deprecations: 16 whole members and 4 overloads", () => {
+  const members = decls.filter((d) => d.throwsUnderDynamicPage);
+  const overloads = decls.filter((d) => !d.throwsUnderDynamicPage).flatMap((d) => d.signatures.filter((s) => s.throwsUnderDynamicPage));
+  assert.equal(members.length, 16);
+  assert.equal(overloads.length, 4);
+  assert.ok(members.every((d) => d.deprecated));
+});
+
 test("resolveChain walks from figma through typeRef", () => {
   assert.deepEqual(resolveChain(index, ["figma", "variables", "setBoundVariableForPaint"]), {
     key: "VariablesAPI.setBoundVariableForPaint",
