@@ -1,12 +1,29 @@
 {
   "name": "toko-atlas",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "Figma Plugin API lookup and script checks for agents, from @figma/plugin-typings and the figma-plugin-field-notes",
+  "license": "MIT",
+  "keywords": [
+    "figma",
+    "figma-plugin",
+    "plugin-api",
+    "lint",
+    "agents"
+  ],
+  "homepage": "https://github.com/muloka/toko-atlas#readme",
+  "bugs": {
+    "url": "https://github.com/muloka/toko-atlas/issues"
+  },
   "type": "module",
   "bin": {
     "toko-atlas": "dist/src/cli.js"
   },
+  "files": [
+    "dist/src",
+    "data",
+    "atlas.config.json",
+    "THIRD_PARTY_NOTICES.md"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/muloka/toko-atlas.git"
@@ -15,11 +32,12 @@
     "node": ">=22"
   },
   "scripts": {
-    "build:ts": "tsc -p .",
+    "build:ts": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p .",
     "fetch": "npm run build:ts && node dist/scripts/fetch-field-notes.js",
     "build:data": "node dist/scripts/build-index.js",
     "build": "npm run fetch && npm run build:data",
-    "test": "npm run build && node --test \"dist/test/**/*.test.js\""
+    "test": "npm run build && node --test \"dist/test/**/*.test.js\"",
+    "prepublishOnly": "npm test"
   },
   "dependencies": {
     "minisearch": "7.2.0"

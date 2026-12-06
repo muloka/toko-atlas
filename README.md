@@ -4,16 +4,14 @@
 
 A lookup and script-check tool for agents that write Figma Plugin API code. It combines what [`@figma/plugin-typings`](https://www.npmjs.com/package/@figma/plugin-typings) says the API offers with what the field notes found actually breaks at runtime. The plan is one npm package that runs as a command-line tool and as an MCP server, next to any Figma tool that runs Plugin API code.
 
-**Status:** stage 1, a command-line tool you can run from a clone. It isn't on npm yet, and the MCP server is stage 3.
+**Status:** stage 1, a command-line tool on npm. The MCP server is stage 3.
 
 ## Use
 
-Node 22 or later. The build clones field-notes at its pinned release, so it needs `git` and network access.
+Node 22 or later.
 
 ```bash
-npm install
-npm run build        # fetches field-notes v5.1.1 and builds data/
-npm link             # optional: puts toko-atlas on your PATH
+npm install -g toko-atlas     # or run it without installing: npx toko-atlas <command>
 ```
 
 ```bash
@@ -22,6 +20,8 @@ toko-atlas search bind a variable to a fill
 toko-atlas check path/to/plugin          # a plugin folder, or files
 echo 'figma.getNodeById("1:2")' | toko-atlas check    # a script on stdin, as sent to figma_execute
 ```
+
+From a clone, `npm install && npm run build && npm link` does the same. The build clones field-notes at its pinned release, so it needs `git` and network access.
 
 | Command | Does | Exit code |
 |---|---|---|
