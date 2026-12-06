@@ -25,6 +25,8 @@ export interface Decl {
   readonly?: true;
   /** A property whose type is a plain type name, such as variables: VariablesAPI. */
   typeRef?: string;
+  /** Its doc says to call loadAllPagesAsync first under "documentAccess": "dynamic-page" (on every overload). */
+  needsLoadAllPages?: true;
   /** Set only when every overload will throw under "documentAccess": "dynamic-page". */
   throwsUnderDynamicPage?: true;
   /** For a deprecated member, the first {@link} of its @deprecated text, as Owner.member. */

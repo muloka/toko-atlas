@@ -84,6 +84,49 @@ test("a folder's manifest decides: dynamic-page throws, without it only deprecat
   assert.deepEqual(ids(), ["index-deprecated-member"]);
 });
 
+function plugin(files: Record<string, string>, manifest: object = { main: "code.js", documentAccess: "dynamic-page" }): string {
+  const dir = mkdtempSync(join(tmpdir(), "atlas-check-"));
+  writeFileSync(join(dir, "manifest.json"), JSON.stringify(manifest));
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
+  return dir;
+}
+const folderFindings = (dir: string) => check({ kind: "paths", paths: [dir] }).findings.map((f) => [f.path, f.line, f.id]);
+const FIND_ALL = 'const texts = figma.root.findAll((n) => n.type === "TEXT");\n';
+
+test("in a dynamic-page plugin, figma.root.findAll needs loadAllPagesAsync somewhere in the worker code", () => {
+  const dir = plugin({ "code.js": "\n" + FIND_ALL });
+  const { findings } = check({ kind: "paths", paths: [dir] });
+  assert.deepEqual(findings.map((f) => [f.path, f.line, f.id, f.rule, f.api]), [
+    ["code.js", 2, "index-needs-load-all-pages", "needs-load-all-pages", "DocumentNode.findAll"],
+  ]);
+  assert.equal(
+    findings[0]!.message,
+    "`figma.root.findAll` needs `await figma.loadAllPagesAsync()` first when the manifest has \"documentAccess\": \"dynamic-page\" " +
+      "(@figma/plugin-typings 1.143.0), and no worker file here calls it.",
+  );
+});
+
+test("a loadAllPagesAsync call in any worker file is enough, but not one in the UI or a comment", () => {
+  assert.deepEqual(folderFindings(plugin({ "code.js": FIND_ALL, "boot.js": "await figma.loadAllPagesAsync();\n" })), []);
+  assert.deepEqual(folderFindings(plugin({ "code.js": "// figma.loadAllPagesAsync()\n" + FIND_ALL })), [["code.js", 2, "index-needs-load-all-pages"]]);
+  assert.deepEqual(
+    folderFindings(plugin({ "code.js": FIND_ALL, "ui.html": "<script>window.x = 1; figma.loadAllPagesAsync();</script>" })),
+    [["code.js", 1, "index-needs-load-all-pages"]],
+  );
+});
+
+test("without dynamic-page, findAll needs nothing", () => {
+  assert.deepEqual(folderFindings(plugin({ "code.js": FIND_ALL }, { main: "code.js" })), []);
+});
+
+test("findAll on a page or a frame isn't DocumentNode's, so it needs nothing", () => {
+  assert.deepEqual(folderFindings(plugin({ "code.js": "figma.currentPage.findAll();\nframe.findAll();\n" })), []);
+});
+
+test("a script on stdin gets no needs-load-all-pages finding: its host plugin decides whether pages are loaded", () => {
+  assert.deepEqual(pairs(FIND_ALL), []);
+});
+
 test("a deprecated method is found through any receiver", () => {
   const found = code("const all = await vars.getLocalVariableCollections();", { dynamicPage: false });
   assert.deepEqual(found.map((f) => [f.id, f.api]), [["index-deprecated-member", "VariablesAPI.getLocalVariableCollections"]]);

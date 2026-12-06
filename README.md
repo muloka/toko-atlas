@@ -27,14 +27,16 @@ From a clone, `npm install && npm run build && npm link` does the same. The buil
 |---|---|---|
 | `lookup <name>...` | What the typings say about `figma.a.b`, `Type.member`, `Type` or a member name, with linked field-notes entries | 1 if a name isn't in the typings |
 | `search <question...>` | The 5 API members that best match a plain-language question, deprecated ones left out | 0 |
-| `check [path...]` | field-notes' lint rules, plus calls the typings don't have or mark deprecated. With no path or `-`, checks a script read from stdin | 1 if it finds anything, 2 if it couldn't check everything |
+| `check [path...]` | field-notes' lint rules, plus Atlas's own checks (below). With no path or `-`, checks a script read from stdin | 1 if it finds anything, 2 if it couldn't check everything |
 
 All three take `--json`. `check` also takes `--manifest <file>`, for paths only. Every command exits 2 on a usage error or a path that doesn't exist. `check` also exits 2 when it couldn't check a file, such as one it can't read or a named file that isn't JS/TS or HTML (it lists them on stderr), or when it found no JS/TS or HTML files at all. An incomplete check isn't a clean one. `lookup` accepts names as code writes them, such as `figma.loadFontAsync()` or `selection[0].fills`.
 
-`check` labels each finding with its rule, such as `[sync-get-node-by-id]` for a field-notes rule. The typings checks use three labels:
+`check` labels each finding with its rule, such as `[dynamic-page-sync-api]` from field-notes. Atlas's own checks use these labels:
 
+- `[syntax-error]`: a script on stdin doesn't parse as JavaScript. Atlas compiles it the way `figma_execute` runs it, inside an async function, so top-level `await` and `return` are fine. It never runs the script. Files in a folder aren't compiled, since they may be modules, TypeScript or bundles.
 - `[unknown-api]`: the typings don't have it, such as `figma.variables.getVariableByName`.
 - `[throws-under-dynamic-page]`: deprecated, and the typings say it will throw when the manifest has `"documentAccess": "dynamic-page"`, such as `figma.variables.getVariableById`. With no manifest, as for a script on stdin, `check` assumes `dynamic-page`, like field-notes' linter. `lookup` marks these members, and single overloads like the string-ID form of `createVariable`, with "throws under dynamic-page".
+- `[needs-load-all-pages]`: in a plugin folder whose manifest has `dynamic-page`, a call to `figma.root.findAll`, `findOne`, `findAllWithCriteria` or `findWidgetNodesByWidgetId` when no worker file calls `figma.loadAllPagesAsync()`. The typings say these need it first. A script on stdin doesn't get this one: the plugin that runs it decides whether pages are loaded, and figma-console-mcp's bridge loads them when it starts.
 - `[deprecated-api]`: any other deprecated call, such as `figma.getSlideGrid`. It still works, but has a replacement.
 
 - [Vision and prototype results](docs/2026-12-05-vision.md)

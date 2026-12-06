@@ -76,6 +76,12 @@ test("lookup says when a member, or one overload, throws under dynamic-page", ()
   assert.doesNotMatch(run(["lookup", "figma.getSlideGrid"]).stdout, /throws/);
 });
 
+test("a script that doesn't parse exits 1 with a syntax-error finding", () => {
+  const r = run(["check"], "const x = ;\n");
+  assert.equal(r.status, 1, r.stderr);
+  assert.ok(r.stdout.startsWith("<code>:1: [syntax-error] The script doesn't parse as JavaScript"), r.stdout);
+});
+
 test("check on a path that doesn't exist exits 2", () => {
   const r = run(["check", "does/not/exist"]);
   assert.equal(r.status, 2);

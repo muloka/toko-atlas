@@ -19,7 +19,7 @@ export interface Finding {
   path: string;
   line: number;
   message: string;
-  source: "field-notes" | "typings";
+  source: "field-notes" | "typings" | "syntax";
   /** The field-notes note file, such as notes/dynamic-page-and-events.md. */
   note?: string;
   /** The GitHub anchor of the note's ### entry. */

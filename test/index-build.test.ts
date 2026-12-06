@@ -60,6 +60,18 @@ test("typings 1.143.0 has 20 'will throw under dynamic-page' deprecations: 16 wh
   assert.ok(members.every((d) => d.deprecated));
 });
 
+test("members whose doc says to call loadAllPagesAsync first under dynamic-page are flagged: DocumentNode's four find methods", () => {
+  const keys = Object.keys(index.decls).filter((k) => index.decls[k]!.needsLoadAllPages);
+  assert.deepEqual(keys.sort(), [
+    "DocumentNode.findAll",
+    "DocumentNode.findAllWithCriteria",
+    "DocumentNode.findOne",
+    "DocumentNode.findWidgetNodesByWidgetId",
+  ]);
+  // figma.on's doc says it of the documentchange event only, not of the method.
+  assert.equal(index.decls["PluginAPI.on"]!.needsLoadAllPages, undefined);
+});
+
 test("resolveChain walks from figma through typeRef", () => {
   assert.deepEqual(resolveChain(index, ["figma", "variables", "setBoundVariableForPaint"]), {
     key: "VariablesAPI.setBoundVariableForPaint",

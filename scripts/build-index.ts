@@ -54,6 +54,10 @@ function replacementOf(owner: string, deprecatedText: string): string | undefine
 // "Accessing this property will throw…". Not "read-only if the manifest contains…": that's a write, not a throw.
 const THROWS_UNDER_DYNAMIC_PAGE = /\bwill throw\b[^.]*"documentAccess":\s*"dynamic-page"/;
 
+// "If the manifest contains `"documentAccess": "dynamic-page"`, you must first call {@link PluginAPI.loadAllPagesAsync}
+// to access this function." Not figma.on's "…to access this event": that's one event, not the method.
+const NEEDS_LOAD_ALL_PAGES = /must first call \{@link PluginAPI\.loadAllPagesAsync\} to access this (?:function|property)/;
+
 const decls: Record<string, Decl> = {};
 const types: Record<string, TypeInfo> = {};
 
@@ -80,6 +84,7 @@ function addDecl(owner: string, name: string, declarations: TsNode[]) {
     if (replacement) entry.replacement = replacement;
     if (overloads.every((o) => o.throwsUnderDynamicPage)) entry.throwsUnderDynamicPage = true;
   }
+  if (docs.every((d) => NEEDS_LOAD_ALL_PAGES.test(d.doc))) entry.needsLoadAllPages = true;
   if (Node.isPropertySignature(first)) {
     if (first.isReadonly()) entry.readonly = true;
     const tn = first.getTypeNode()?.getText();
