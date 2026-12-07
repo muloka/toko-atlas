@@ -115,3 +115,14 @@ test("the summary skips Note: and @tag lines, falls back to the signature, and i
   assert.ok(slide.length <= 100 && slide.endsWith("…"));
   assert.equal(summaryLine(index.decls["VersionHistoryResult.id"]!), "id: string");
 });
+
+test("a result's notes carry the label for --json, and only when there is one", () => {
+  const idx = structuredClone(index);
+  idx.decls["BaseNodeMixin.remove"]!.notes = [
+    { note: "notes/dynamic-page-and-events.md", entry: "a-deleted-component-still-resolves-by-id-with-parent-null-and-removed-false", on: ["ComponentNode"] },
+    { note: "notes/variables-and-tokens.md", entry: "paint-variable-bindings-cannot-use-nodesetboundvariablefills-variable" },
+  ];
+  const [r] = describeHits(idx, [{ key: "BaseNodeMixin.remove", score: 1 }]);
+  assert.deepEqual(r!.notes[0]!.on, ["ComponentNode"]);
+  assert.equal("on" in r!.notes[1]!, false);
+});

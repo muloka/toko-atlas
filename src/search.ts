@@ -17,8 +17,8 @@ export interface SearchResult extends SearchHit {
   summary: string;
   /** Traps on this API, worded as the "!" lines print them. */
   warnings: string[];
-  /** Linked field-notes entries, title without backticks. */
-  notes: { title: string; url: string }[];
+  /** Linked field-notes entries, title without backticks; `on` names the types an entry was written for. */
+  notes: { title: string; url: string; on?: string[] }[];
   /** Guide page URLs, from the typings and GUIDE_MAP. */
   guides: string[];
 }
@@ -67,7 +67,11 @@ function warningsFor(key: string, decl: Decl): string[] {
 export function describeHits(index: ApiIndex, hits: SearchHit[]): SearchResult[] {
   return hits.map((h) => {
     const decl = index.decls[h.key]!;
-    const notes = notesFor(index, decl).map((n) => ({ title: n.title.replaceAll("`", ""), url: noteUrl(n.note, n.entry) }));
+    const notes = notesFor(index, decl).map((n) => ({
+      title: n.title.replaceAll("`", ""),
+      url: noteUrl(n.note, n.entry),
+      ...(n.on ? { on: n.on } : {}),
+    }));
     return { ...h, summary: summaryLine(decl), warnings: warningsFor(h.key, decl), notes, guides: (decl.guides ?? []).map(guideUrl) };
   });
 }

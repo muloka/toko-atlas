@@ -1,7 +1,7 @@
 // The text the command line prints and the MCP tools return: one format for both.
-import type { ApiIndex, NoteEntry } from "./index/types.ts";
+import type { ApiIndex } from "./index/types.ts";
 import type { LookupResult } from "./lookup.ts";
-import { noteUrl } from "./notes.ts";
+import { noteLabel, noteUrl, type LinkedNote } from "./notes.ts";
 import type { SearchResult } from "./search.ts";
 import type { Finding, Skipped } from "./types.ts";
 
@@ -16,9 +16,10 @@ export function formatSkipped(s: Skipped): string {
   return `skipped: ${s.path} (${s.reason})`;
 }
 
-function formatNotes(notes: NoteEntry[]): string[] {
+function formatNotes(notes: LinkedNote[]): string[] {
   if (!notes.length) return [];
-  return ["  Field notes:", ...notes.map((n) => `  - ${n.title.replaceAll("`", "")}: ${noteUrl(n.note, n.entry)}`)];
+  const line = (n: LinkedNote) => `  - ${noteLabel(n) ? `${noteLabel(n)} ` : ""}${n.title.replaceAll("`", "")}: ${noteUrl(n.note, n.entry)}`;
+  return ["  Field notes:", ...notes.map(line)];
 }
 
 export function formatLookup(r: LookupResult, index: ApiIndex): string {
@@ -76,7 +77,7 @@ export function formatSearch(question: string, results: SearchResult[]): string 
       return [
         r.summary ? `${r.key}  ${r.summary}` : r.key,
         ...r.warnings.map((w) => `  ! ${w}`),
-        ...notes.map((n) => `  - field notes: ${n.title}: ${n.url}`),
+        ...notes.map((n) => `  - field notes${noteLabel(n) ? ` ${noteLabel(n)}` : ""}: ${n.title}: ${n.url}`),
         ...guides.map((u) => `  - guide: ${u}`),
       ].join("\n");
     })

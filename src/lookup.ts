@@ -1,10 +1,10 @@
 // atlas_lookup: what the typings say about a name. Resolution follows spikes/00-index-prototype/lookup.mjs.
 import { own, type ApiIndex, type Decl, type NoteEntry, type TypeInfo } from "./index/types.ts";
 import { guideUrl } from "./guide-map.ts";
-import { notesFor } from "./notes.ts";
+import { notesFor, type LinkedNote } from "./notes.ts";
 
 export type LookupResult =
-  | { kind: "member"; query: string; key: string; via: string; decl: Decl; notes: NoteEntry[]; guides: string[] }
+  | { kind: "member"; query: string; key: string; via: string; decl: Decl; notes: LinkedNote[]; guides: string[] }
   | { kind: "type"; query: string; name: string; info: TypeInfo; notes: NoteEntry[] }
   | { kind: "candidates"; query: string; keys: string[] }
   | { kind: "missing"; query: string; missingOn?: string; member?: string };

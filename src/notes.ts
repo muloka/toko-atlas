@@ -176,9 +176,19 @@ export function entryLinks(entry: NoteEntry, index: ApiIndex): { decls: EntryLin
   return { decls: [...decls].map(([key, on]) => ({ key, on })), types };
 }
 
+/** A linked entry, with the types its APIs line named the member on when that differs from the declaring type. */
+export type LinkedNote = NoteEntry & { on?: string[] };
+
 /** The field-notes entries a declaration or type links to. */
-export function notesFor(index: ApiIndex, holder: { notes?: NoteRef[] }): NoteEntry[] {
-  return (holder.notes ?? []).flatMap((ref) => index.notes.filter((n) => n.note === ref.note && n.entry === ref.entry));
+export function notesFor(index: ApiIndex, holder: { notes?: NoteRef[] }): LinkedNote[] {
+  return (holder.notes ?? []).flatMap((ref) =>
+    index.notes.filter((n) => n.note === ref.note && n.entry === ref.entry).map((n) => (ref.on ? { ...n, on: ref.on } : n)),
+  );
+}
+
+/** "(ComponentNode, ComponentSetNode)" for a labelled entry, "" otherwise. */
+export function noteLabel(note: { on?: string[] }): string {
+  return note.on?.length ? `(${note.on.join(", ")})` : "";
 }
 
 /** An entry's link, at the pinned field-notes release. */
