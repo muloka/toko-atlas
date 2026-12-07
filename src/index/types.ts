@@ -14,6 +14,11 @@ export interface NoteRef {
   note: string;
   /** The GitHub anchor of its ### entry. */
   entry: string;
+  /**
+   * The types the entry's APIs line named this member on, when the member is declared elsewhere: `ComponentNode` for
+   * `ComponentNode.remove`, stored on `BaseNodeMixin.remove`.
+   */
+  on?: string[];
 }
 
 export interface Decl {
@@ -44,8 +49,9 @@ export type TypeInfo =
       extends: string[];
       /** Every member, inherited ones included, mapped to the type that declares it. */
       members: Record<string, string>;
+      notes?: NoteRef[];
     }
-  | { kind: "type"; doc: string; deprecated?: true; definition?: string };
+  | { kind: "type"; doc: string; deprecated?: true; definition?: string; notes?: NoteRef[] };
 
 export interface NoteEntry extends NoteRef {
   /** The heading text, as written. */

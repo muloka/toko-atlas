@@ -6,8 +6,8 @@ import MiniSearch from "minisearch";
 import { Node, Project, SyntaxKind, ts, type JSDocableNode, type Node as TsNode } from "ts-morph";
 import { readConfig } from "../src/config.ts";
 import { resolveGuides } from "../src/guide-map.ts";
-import type { ApiIndex, Decl, NoteEntry, Overload, TypeInfo } from "../src/index/types.ts";
-import { apiRefsInEntry, parseNoteEntries } from "../src/notes.ts";
+import type { ApiIndex, Decl, NoteEntry, NoteRef, Overload, TypeInfo } from "../src/index/types.ts";
+import { entryLinks, parseNoteEntries } from "../src/notes.ts";
 import { dataPath, packageRoot, vendorPath } from "../src/paths.ts";
 import { SEARCH_OPTIONS, searchRecords, type SearchRecord } from "../src/search-options.ts";
 
@@ -136,21 +136,21 @@ const index: ApiIndex = {
   notes: [],
 };
 
-// Field-notes entries, and the declarations each one mentions.
+// Field-notes entries, and the declarations and types each one is about (its APIs line, or else its code spans).
 const notesDir = vendorPath("field-notes", "notes");
 const notes: NoteEntry[] = readdirSync(notesDir)
   .filter((f) => f.endsWith(".md"))
   .sort()
   .flatMap((f) => parseNoteEntries(`notes/${f}`, readFileSync(join(notesDir, f), "utf8")));
 index.notes = notes;
+const addRef = (holder: { notes?: NoteRef[] }, ref: NoteRef) => {
+  holder.notes ??= [];
+  if (!holder.notes.some((n) => n.note === ref.note && n.entry === ref.entry)) holder.notes.push(ref);
+};
 for (const entry of notes) {
-  for (const key of apiRefsInEntry(`${entry.title}\n${entry.body}`, index)) {
-    const decl = decls[key]!;
-    decl.notes ??= [];
-    if (!decl.notes.some((n) => n.note === entry.note && n.entry === entry.entry)) {
-      decl.notes.push({ note: entry.note, entry: entry.entry });
-    }
-  }
+  const links = entryLinks(entry, index);
+  for (const { key, on } of links.decls) addRef(decls[key]!, { note: entry.note, entry: entry.entry, ...(on.length ? { on } : {}) });
+  for (const name of links.types) addRef(types[name]!, { note: entry.note, entry: entry.entry });
 }
 
 const json = JSON.stringify(index);
@@ -169,6 +169,7 @@ console.log(
   `wrote data/api-index.json in ${Math.round(performance.now() - t0)} ms: ` +
     `${ifaces.length} interfaces, ${Object.keys(types).length - ifaces.length} type aliases, ` +
     `${declList.length} declarations (${declList.filter((d) => d.deprecated).length} deprecated), ` +
-    `${notes.length} note entries linked to ${declList.filter((d) => d.notes).length} declarations, ` +
+    `${notes.length} note entries linked to ${declList.filter((d) => d.notes).length} declarations ` +
+    `and ${Object.values(types).filter((t) => t.notes).length} types, ` +
     `${Math.round(json.length / 1024)} KB; data/search-index.json ${Math.round(searchJson.length / 1024)} KB`,
 );

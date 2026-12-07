@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { loadIndex } from "../src/index/load.ts";
-import { apiRefsInEntry, NoteFormatError, parseNoteEntries, slugify } from "../src/notes.ts";
+import type { NoteEntry } from "../src/index/types.ts";
+import { apiRefsInEntry, entryLinks, NoteFormatError, parseNoteEntries, slugify } from "../src/notes.ts";
 import { dataPath } from "../src/paths.ts";
 
 const index = loadIndex();
@@ -104,8 +105,45 @@ test("name, id and type don't link even in a full chain: notes use them in examp
   assert.deepEqual(apiRefsInEntry("`figma.currentPage.selection`", index), ["PageNode.selection"]);
 });
 
-test("no note links a bare name, id or type", () => {
-  for (const [key, d] of Object.entries(index.decls)) {
-    if (/\.(name|id|type)$/.test(key)) assert.equal(d.notes, undefined, key);
+test("fallback matching never links name, id or type", () => {
+  for (const e of index.notes.filter((n) => n.apis === undefined)) {
+    for (const { key } of entryLinks(e, index).decls) assert.ok(!/\.(name|id|type)$/.test(key), `${e.entry}: ${key}`);
+  }
+});
+
+// Links from an entry's APIs line
+
+const entry = (apis?: string[] | "none", body = ""): NoteEntry => ({ note: "notes/x.md", entry: "x", title: "X", body, ...(apis ? { apis } : {}) });
+
+test("entryLinks: a list links exactly its names, inherited members to their declaring type", () => {
+  assert.deepEqual(entryLinks(entry(["ComponentNode.createInstance", "ComponentNode.appendChild", "figma.getNodeByIdAsync"]), index), {
+    decls: [
+      { key: "ComponentNode.createInstance", on: [] },
+      { key: "ChildrenMixin.appendChild", on: ["ComponentNode"] },
+      { key: "PluginAPI.getNodeByIdAsync", on: [] },
+    ],
+    types: [],
+  });
+  // A longer chain is labelled with the type its walk reached.
+  assert.deepEqual(entryLinks(entry(["figma.currentPage.appendChild"]), index).decls, [{ key: "ChildrenMixin.appendChild", on: ["PageNode"] }]);
+  assert.deepEqual(entryLinks(entry(["VariableComposedColor"]), index), { decls: [], types: ["VariableComposedColor"] });
+});
+
+test("entryLinks: two names for one declaration link once, with both labels; a list may name name, id or type", () => {
+  assert.deepEqual(entryLinks(entry(["ComponentNode.appendChild", "FrameNode.appendChild"]), index).decls, [
+    { key: "ChildrenMixin.appendChild", on: ["ComponentNode", "FrameNode"] },
+  ]);
+  assert.deepEqual(entryLinks(entry(["BaseNodeMixin.name"]), index).decls, [{ key: "BaseNodeMixin.name", on: [] }]);
+});
+
+test("entryLinks: none links nothing; no list falls back to code-span matching", () => {
+  const body = "Use `figma.variables.setBoundVariableForPaint()` here.";
+  assert.deepEqual(entryLinks(entry("none", body), index), { decls: [], types: [] });
+  assert.deepEqual(entryLinks(entry(undefined, body), index), { decls: [{ key: "VariablesAPI.setBoundVariableForPaint", on: [] }], types: [] });
+});
+
+test("entryLinks rejects a name the typings don't have, naming the entry and the name", () => {
+  for (const bad of ["ComponentNode.createInstanse", "variableComposedColor", "figma"]) {
+    assert.throws(() => entryLinks(entry([bad]), index), (e: unknown) => e instanceof NoteFormatError && e.message.includes(`notes/x.md#x: "${bad}"`), bad);
   }
 });

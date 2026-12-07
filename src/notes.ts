@@ -1,7 +1,7 @@
 // Field-notes entries (### headings in notes/*.md) and the APIs they mention.
 import { readConfig } from "./config.ts";
 import { resolveChain } from "./index/resolve.ts";
-import type { ApiIndex, Decl, NoteEntry } from "./index/types.ts";
+import { own, type ApiIndex, type Decl, type NoteEntry } from "./index/types.ts";
 
 /**
  * GitHub's heading anchor, as field-notes' github_slug computes it: lowercase, keep letters, digits, _, - and spaces,
@@ -131,6 +131,49 @@ export function apiRefsInEntry(body: string, index: ApiIndex): string[] {
     if (keys.length <= MAX_OWNERS) for (const k of keys) refs.add(k);
   }
   return [...refs];
+}
+
+export interface EntryLink {
+  /** The declaration, as Owner.member. */
+  key: string;
+  /** The types the list named it on, other than its owner. */
+  on: string[];
+}
+
+/** The type a listed name reaches its last member on: `ComponentNode.remove` → ComponentNode, `figma.currentPage.x` → PageNode. */
+function reachedOn(index: ApiIndex, parts: string[]): string | undefined {
+  if (parts.length === 2) return own<string>(index.globals, parts[0]!) ?? parts[0];
+  const prefix = resolveChain(index, parts.slice(0, -1));
+  return prefix && "key" in prefix ? index.decls[prefix.key]?.typeRef : undefined;
+}
+
+/**
+ * What an entry links to. With an APIs line, exactly its names: a member through `resolveChain` (an inherited member
+ * links its declaring type, labelled with the type the list named), a type by its exact name; a name the typings
+ * don't have throws NoteFormatError. With `none`, nothing. Without the line, the members its code spans name.
+ */
+export function entryLinks(entry: NoteEntry, index: ApiIndex): { decls: EntryLink[]; types: string[] } {
+  if (entry.apis === undefined) {
+    return { decls: apiRefsInEntry(`${entry.title}\n${entry.body}`, index).map((key) => ({ key, on: [] })), types: [] };
+  }
+  const decls = new Map<string, string[]>();
+  const types: string[] = [];
+  for (const name of entry.apis === "none" ? [] : entry.apis) {
+    const unknown = () => new NoteFormatError(`${entry.note}#${entry.entry}: "${name}" isn't in the typings`);
+    const parts = name.split(".");
+    if (parts.length === 1) {
+      if (!Object.hasOwn(index.types, name)) throw unknown();
+      if (!types.includes(name)) types.push(name);
+      continue;
+    }
+    const hit = resolveChain(index, parts);
+    if (!hit || !("key" in hit)) throw unknown();
+    const on = decls.get(hit.key) ?? [];
+    const via = reachedOn(index, parts);
+    if (via !== undefined && via !== hit.owner && !on.includes(via)) on.push(via);
+    decls.set(hit.key, on);
+  }
+  return { decls: [...decls].map(([key, on]) => ({ key, on })), types };
 }
 
 /** The field-notes entries a declaration links to. */
