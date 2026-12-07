@@ -112,7 +112,7 @@ test("formatLookup labels an entry with the type it was written for, through a s
   const lines = formatLookup(lookup(idx, "FrameNode.remove"), idx).split("\n");
   assert.ok(
     lines.includes(
-      "  - (ComponentNode, ComponentSetNode) A deleted component still resolves by id, with parent: null and removed: false: " +
+      "  - (about ComponentNode, ComponentSetNode) A deleted component still resolves by id, with parent: null and removed: false: " +
         `https://github.com/muloka/figma-plugin-field-notes/blob/${loadIndex().meta.fieldNotes.tag}/${deleted.note}#${deleted.entry}`,
     ),
     lines.join("\n"),
@@ -122,6 +122,6 @@ test("formatLookup labels an entry with the type it was written for, through a s
 
 test("formatSearch labels an entry after 'field notes', and an unlabelled one prints as before", () => {
   const text = formatSearch("q", describeHits(labelled(), [{ key: "BaseNodeMixin.remove", score: 1 }]));
-  assert.match(text, /\n  - field notes \(ComponentNode, ComponentSetNode\): A deleted component still resolves by id/);
+  assert.match(text, /\n  - field notes \(about ComponentNode, ComponentSetNode\): A deleted component still resolves by id/);
   assert.match(text, /\n  - field notes: Paint variable bindings cannot use/);
 });

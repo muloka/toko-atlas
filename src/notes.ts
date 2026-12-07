@@ -136,8 +136,14 @@ export function apiRefsInEntry(body: string, index: ApiIndex): string[] {
 export interface EntryLink {
   /** The declaration, as Owner.member. */
   key: string;
-  /** The types the list named it on, other than its owner. */
+  /** The types the entry is about, when the list didn't name this declaration on its own type. */
   on: string[];
+}
+
+/** A node type: an interface with BaseNodeMixin's members. Sublayers such as TableCellNode, and BuzzAPI, aren't. */
+function isNodeType(index: ApiIndex, name: string): boolean {
+  const type = own(index.types, name);
+  return type?.kind === "interface" && own(type.members, "removed") === "BaseNodeMixin";
 }
 
 /** The type a listed name reaches its last member on: `ComponentNode.remove` → ComponentNode, `figma.currentPage.x` → PageNode. */
@@ -148,15 +154,26 @@ function reachedOn(index: ApiIndex, parts: string[]): string | undefined {
 }
 
 /**
- * What an entry links to. With an APIs line, exactly its names: a member through `resolveChain` (an inherited member
- * links its declaring type, labelled with the type the list named), a type by its exact name; a name the typings
- * don't have throws NoteFormatError. With `none`, nothing. Without the line, the members its code spans name.
+ * What an entry links to. With an APIs line, its names: a member through `resolveChain`, a type by its exact name; a
+ * name the typings don't have throws NoteFormatError. Nothing is hidden from a node type that shares the member:
+ * - an inherited member links its declaring type, labelled with the type the list named (`ComponentNode.remove` →
+ *   BaseNodeMixin.remove, on ComponentNode);
+ * - a member a node type declares itself also links the other node types that declare it, labelled with that type
+ *   (`TextNode.textStyleId` → TextPathNode.textStyleId, on TextNode).
+ * A declaration the list names on its own declaring type is unlabelled. With `none`, nothing. Without the line, the
+ * members its code spans name.
  */
 export function entryLinks(entry: NoteEntry, index: ApiIndex): { decls: EntryLink[]; types: string[] } {
   if (entry.apis === undefined) {
     return { decls: apiRefsInEntry(`${entry.title}\n${entry.body}`, index).map((key) => ({ key, on: [] })), types: [] };
   }
   const decls = new Map<string, string[]>();
+  const direct = new Set<string>();
+  const label = (key: string, type: string) => {
+    const on = decls.get(key) ?? [];
+    if (!on.includes(type)) on.push(type);
+    decls.set(key, on);
+  };
   const types: string[] = [];
   for (const name of entry.apis === "none" ? [] : entry.apis) {
     const unknown = () => new NoteFormatError(`${entry.note}#${entry.entry}: "${name}" isn't in the typings`);
@@ -168,12 +185,19 @@ export function entryLinks(entry: NoteEntry, index: ApiIndex): { decls: EntryLin
     }
     const hit = resolveChain(index, parts);
     if (!hit || !("key" in hit)) throw unknown();
-    const on = decls.get(hit.key) ?? [];
     const via = reachedOn(index, parts);
-    if (via !== undefined && via !== hit.owner && !on.includes(via)) on.push(via);
-    decls.set(hit.key, on);
+    if (via !== undefined && via !== hit.owner) {
+      label(hit.key, via);
+      continue;
+    }
+    direct.add(hit.key);
+    if (!decls.has(hit.key)) decls.set(hit.key, []);
+    if (via === undefined || !isNodeType(index, hit.owner)) continue;
+    for (const key of declsByMember(index).get(hit.member) ?? []) {
+      if (key !== hit.key && isNodeType(index, key.slice(0, key.indexOf(".")))) label(key, hit.owner);
+    }
   }
-  return { decls: [...decls].map(([key, on]) => ({ key, on })), types };
+  return { decls: [...decls].map(([key, on]) => ({ key, on: direct.has(key) ? [] : on })), types };
 }
 
 /** A linked entry, with the types its APIs line named the member on when that differs from the declaring type. */
@@ -186,9 +210,9 @@ export function notesFor(index: ApiIndex, holder: { notes?: NoteRef[] }): Linked
   );
 }
 
-/** "(ComponentNode, ComponentSetNode)" for a labelled entry, "" otherwise. */
+/** "(about ComponentNode, ComponentSetNode)" for a labelled entry, "" otherwise. */
 export function noteLabel(note: { on?: string[] }): string {
-  return note.on?.length ? `(${note.on.join(", ")})` : "";
+  return note.on?.length ? `(about ${note.on.join(", ")})` : "";
 }
 
 /** An entry's link, at the pinned field-notes release. */

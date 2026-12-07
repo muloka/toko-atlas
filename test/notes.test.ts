@@ -99,6 +99,13 @@ test("the deleted-component entry links what it's about, labelled, and nothing i
   assert.equal(ref("TableCellNode.parent"), undefined);
 });
 
+test("TextPathNode.textStyleId carries TextNode.textStyleId's entries, labelled TextNode", () => {
+  const entries = (key: string) => refsOf(key).map((n) => n.entry).sort();
+  assert.ok(entries("TextNode.textStyleId").length > 0);
+  assert.deepEqual(entries("TextPathNode.textStyleId"), entries("TextNode.textStyleId"));
+  assert.ok(refsOf("TextPathNode.textStyleId").every((n) => n.on?.includes("TextNode")));
+});
+
 test("TimerAPI.start no longer carries the font-segments entry, nor fontName the postMessage one", () => {
   assert.ok(!refsOf("TimerAPI.start").some((n) => n.entry.startsWith("each-segment-from-getstyledtextsegmentsfontname")));
   const postMessage = "figmauipostmessage-sends-map-set-and-date-as--and-throws-on-functions-and-figmamixed";
@@ -163,6 +170,28 @@ test("entryLinks: none links nothing; no list falls back to code-span matching",
   const body = "Use `figma.variables.setBoundVariableForPaint()` here.";
   assert.deepEqual(entryLinks(entry("none", body), index), { decls: [], types: [] });
   assert.deepEqual(entryLinks(entry(undefined, body), index), { decls: [{ key: "VariablesAPI.setBoundVariableForPaint", on: [] }], types: [] });
+});
+
+test("entryLinks: a member a node type declares itself also links the other node types that declare it, labelled", () => {
+  assert.deepEqual(entryLinks(entry(["TextNode.textStyleId"]), index).decls, [
+    { key: "TextNode.textStyleId", on: [] },
+    { key: "TextPathNode.textStyleId", on: ["TextNode"] },
+  ]);
+  const clones = entryLinks(entry(["RectangleNode.clone"]), index).decls;
+  assert.equal(clones.length, 35);
+  assert.deepEqual(clones[0], { key: "RectangleNode.clone", on: [] });
+  assert.ok(clones.slice(1).every((d) => d.key.endsWith(".clone") && d.on.join() === "RectangleNode"), JSON.stringify(clones));
+});
+
+test("entryLinks: spreading stays among node types, and a name listed on its own declaring type is unlabelled", () => {
+  // BuzzAPI isn't a node type.
+  assert.deepEqual(entryLinks(entry(["ComponentNode.createInstance"]), index).decls, [{ key: "ComponentNode.createInstance", on: [] }]);
+  const both = entryLinks(entry(["RectangleNode.clone", "FrameNode.clone"]), index).decls;
+  assert.deepEqual(both.find((d) => d.key === "FrameNode.clone"), { key: "FrameNode.clone", on: [] });
+  assert.deepEqual(both.find((d) => d.key === "PageNode.clone")!.on, ["RectangleNode", "FrameNode"]);
+  assert.deepEqual(entryLinks(entry(["ComponentNode.appendChild", "ChildrenMixin.appendChild"]), index).decls, [
+    { key: "ChildrenMixin.appendChild", on: [] },
+  ]);
 });
 
 test("entryLinks rejects a name the typings don't have, naming the entry and the name", () => {
