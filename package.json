@@ -1,6 +1,6 @@
 {
   "name": "toko-atlas",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Figma Plugin API lookup and script checks for agents, from @figma/plugin-typings and the figma-plugin-field-notes",
   "license": "MIT",
   "keywords": [
