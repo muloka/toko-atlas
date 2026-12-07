@@ -95,7 +95,7 @@ test("resolveChain resolves inherited members from a type name, and gives up on 
 test("meta records the typings version and the field-notes pin", () => {
   assert.deepEqual(index.meta, {
     typings: "1.143.0",
-    fieldNotes: { tag: "v5.4.0", commit: "d965d1ccee8f8511a869490a432058e8242fce6f" },
+    fieldNotes: { tag: "v5.5.0", commit: "aef97b562c8a1eb008513f8cca9a06a670630e71" },
   });
   assert.deepEqual(index.globals, { figma: "PluginAPI" });
 });

@@ -2,11 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { assertPinnedCommit, readConfig } from "../src/config.ts";
 
-const PINNED = "d965d1ccee8f8511a869490a432058e8242fce6f";
+const PINNED = "aef97b562c8a1eb008513f8cca9a06a670630e71";
 
 test("readConfig gives the field-notes pin", () => {
   const { fieldNotes } = readConfig();
-  assert.equal(fieldNotes.tag, "v5.4.0");
+  assert.equal(fieldNotes.tag, "v5.5.0");
   assert.equal(fieldNotes.commit, PINNED);
   assert.equal(fieldNotes.repo, "https://github.com/muloka/figma-plugin-field-notes");
 });

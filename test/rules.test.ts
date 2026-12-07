@@ -107,6 +107,14 @@ test("mixed-font-load: text made by figma.createText() up to 5 lines above skips
   assert.deepEqual(ids(run("const u = figma.createText();\n" + load)), ["mixed-font-load-direct"]);
 });
 
+test("mixed-font-load: a font from figma.listAvailableFontsAsync() up to 6 lines above skips (v5.5.0)", () => {
+  // A Font's fontName is a FontName, never figma.mixed.
+  const list = "const all = await figma.listAvailableFontsAsync();\n";
+  const load = "await Promise.all(all.map((f) => figma.loadFontAsync(f.fontName)));";
+  assert.deepEqual(ids(run(list + filler(5) + load)), []);
+  assert.deepEqual(ids(run(list + filler(6) + load)), ["mixed-font-load-direct"]);
+});
+
 test("mixed-font-load: a new sticky's text skips, a new connector's doesn't", () => {
   assert.deepEqual(ids(run("const s = figma.createSticky();\nawait figma.loadFontAsync(s.text.fontName);")), []);
   // A new connector's label font reads as { family: "", style: "" }, so loading it throws (field-notes v5.2.0).

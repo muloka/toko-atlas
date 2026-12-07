@@ -71,15 +71,15 @@ test("a trap's warnings: the field-notes rule, and the overload that throws", ()
   assert.deepEqual(r.notes, [
     {
       title: "Paint variable bindings cannot use node.setBoundVariable('fills', variable)",
-      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.4.0/notes/variables-and-tokens.md#paint-variable-bindings-cannot-use-nodesetboundvariablefills-variable",
+      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.5.0/notes/variables-and-tokens.md#paint-variable-bindings-cannot-use-nodesetboundvariablefills-variable",
     },
     {
       title: "Binding cornerRadius binds the four corners, and setBoundVariable('cornerRadius', null) doesn't unbind them",
-      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.4.0/notes/variables-and-tokens.md#binding-cornerradius-binds-the-four-corners-and-setboundvariablecornerradius-null-doesnt-unbind-them",
+      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.5.0/notes/variables-and-tokens.md#binding-cornerradius-binds-the-four-corners-and-setboundvariablecornerradius-null-doesnt-unbind-them",
     },
     {
       title: "setBoundVariable(field, null) doesn't clear a text binding that covers only part of the text",
-      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.4.0/notes/variables-and-tokens.md#setboundvariablefield-null-doesnt-clear-a-text-binding-that-covers-only-part-of-the-text",
+      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.5.0/notes/variables-and-tokens.md#setboundvariablefield-null-doesnt-clear-a-text-binding-that-covers-only-part-of-the-text",
     },
   ]);
 });

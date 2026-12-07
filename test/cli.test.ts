@@ -47,7 +47,7 @@ test("check - reads a code string from stdin", () => {
   assert.ok(first!.startsWith("<code>:1: [dynamic-page-sync-api]"), first);
   assert.ok(
     first!.endsWith(
-      "(see https://github.com/muloka/figma-plugin-field-notes/blob/v5.4.0/notes/dynamic-page-and-events.md#sync-lookup-page-and-style-apis-throw-under-documentaccess-dynamic-page)",
+      "(see https://github.com/muloka/figma-plugin-field-notes/blob/v5.5.0/notes/dynamic-page-and-events.md#sync-lookup-page-and-style-apis-throw-under-documentaccess-dynamic-page)",
     ),
     first,
   );

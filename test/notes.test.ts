@@ -50,8 +50,8 @@ test("every rule's note#entry is a parsed entry anchor", () => {
   for (const r of rules) assert.ok(anchors.has(`${r.note}#${r.entry}`), `${r.note}#${r.entry}`);
 });
 
-test("82 entries across 14 note files (field-notes v5.4.0)", () => {
-  assert.equal(index.notes.length, 82);
+test("87 entries across 14 note files (field-notes v5.5.0)", () => {
+  assert.equal(index.notes.length, 87);
   assert.equal(new Set(index.notes.map((e) => e.note)).size, 14);
 });
 
