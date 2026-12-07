@@ -15,6 +15,7 @@ test("notesFor gives a member's linked field-notes entries", () => {
   const titles = notesFor(index, index.decls["SceneNodeMixin.setBoundVariable"]!).map((n) => n.title);
   assert.deepEqual(titles, [
     "Paint variable bindings cannot use `node.setBoundVariable('fills', variable)`",
+    "`node.boundVariables` returns a single alias for some fields and an array for others",
     "Binding `cornerRadius` binds the four corners, and `setBoundVariable('cornerRadius', null)` doesn't unbind them",
     "`setBoundVariable(field, null)` doesn't clear a text binding that covers only part of the text",
   ]);
@@ -38,8 +39,8 @@ test("formatSearch prints a field-notes entry once per answer, under the first r
     ]),
   );
   assert.equal(text.split(paintNote).length - 1, 1, text);
-  // setBoundVariableForPaint's other entry, not linked from the first result, still shows.
-  assert.match(text, /field notes: node\.boundVariables returns different shapes/);
+  // An entry only setBoundVariableForPaint links still shows, under it.
+  assert.match(text, /field notes: Binding a stroke or fill again to the same variable/);
 });
 
 test("formatLookup lists guides before field notes", () => {
