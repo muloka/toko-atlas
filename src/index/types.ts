@@ -51,6 +51,8 @@ export interface NoteEntry extends NoteRef {
   /** The heading text, as written. */
   title: string;
   body: string;
+  /** The entry's `- **APIs:**` line: the names it lists, or "none". Absent when the entry has no such line. */
+  apis?: string[] | "none";
 }
 
 export interface ApiIndex {

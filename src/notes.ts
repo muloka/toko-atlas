@@ -15,15 +15,40 @@ export function slugify(heading: string, seen: Map<string, number>): string {
 }
 
 const HEADING = /^(#{1,6}) (.*)$/;
+const APIS_LINE = /^[ \t]*- \*\*APIs:\*\*(.*)$/;
 
-/** The ### entries of a note, outside code fences. Each body runs to the next ### or ## heading. */
+/** A field-notes entry Atlas can't read: a malformed APIs line, or a listed name the typings don't have. */
+export class NoteFormatError extends Error {}
+
+/** A code span's name without a trailing call: `figma.loadFontAsync(font)` → `figma.loadFontAsync`. */
+function withoutCall(span: string): string {
+  const text = span.trim();
+  const paren = text.indexOf("(");
+  return paren === -1 ? text : text.slice(0, paren);
+}
+
+/** The value of an entry's `- **APIs:**` line: "none", or the names in its code spans. */
+function parseApisLine(where: string, value: string): string[] | "none" {
+  if (/^none$/i.test(value.trim())) return "none";
+  const names = [...value.matchAll(CODE_SPAN)].map(([, span]) => withoutCall(span!));
+  if (!names.length) throw new NoteFormatError(`${where}: the APIs line lists no code spans and isn't "none"`);
+  return names;
+}
+
+/**
+ * The ### entries of a note, outside code fences. Each body runs to the next ### or ## heading. An entry's
+ * `- **APIs:**` line, outside fences, sets `apis`; the line stays in the body.
+ */
 export function parseNoteEntries(note: string, markdown: string): NoteEntry[] {
   const entries: NoteEntry[] = [];
   const seen = new Map<string, number>();
   let fence: string | null = null;
-  let current: { title: string; entry: string; lines: string[] } | null = null;
+  let current: { title: string; entry: string; lines: string[]; apis?: string[] | "none" } | null = null;
   const finish = () => {
-    if (current) entries.push({ note, entry: current.entry, title: current.title, body: current.lines.join("\n").trim() });
+    if (current) {
+      const { entry, title, lines, apis } = current;
+      entries.push({ note, entry, title, body: lines.join("\n").trim(), ...(apis ? { apis } : {}) });
+    }
     current = null;
   };
   for (const line of markdown.split(/\r?\n/)) {
@@ -42,6 +67,12 @@ export function parseNoteEntries(note: string, markdown: string): NoteEntry[] {
           current = { title: m[2]!, entry: slug, lines: [] };
           continue;
         }
+      }
+      const apisLine = current && APIS_LINE.exec(line);
+      if (current && apisLine) {
+        const where = `${note}#${current.entry}`;
+        if (current.apis) throw new NoteFormatError(`${where}: more than one APIs line`);
+        current.apis = parseApisLine(where, apisLine[1]!);
       }
     }
     current?.lines.push(line);
@@ -83,9 +114,7 @@ export function apiRefsInEntry(body: string, index: ApiIndex): string[] {
   const refs = new Set<string>();
   const byMember = declsByMember(index);
   for (const [, span] of body.replace(FENCED, "").matchAll(CODE_SPAN)) {
-    let text = span!.trim();
-    const paren = text.indexOf("(");
-    if (paren !== -1) text = text.slice(0, paren);
+    const text = withoutCall(span!);
     if (!CHAIN.test(text)) continue;
     const parts = text.split(".");
     if (NEVER_LINKED.has(parts[parts.length - 1]!)) continue;

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { loadIndex } from "../src/index/load.ts";
-import { apiRefsInEntry, parseNoteEntries, slugify } from "../src/notes.ts";
+import { apiRefsInEntry, NoteFormatError, parseNoteEntries, slugify } from "../src/notes.ts";
 import { dataPath } from "../src/paths.ts";
 
 const index = loadIndex();
@@ -43,6 +43,32 @@ test("parseNoteEntries: ### entries outside code fences, each running to the nex
   );
   assert.equal(entries[0]!.body, "body one\n```js\n### not a heading\n```\n#### Still one");
   assert.equal(entries[1]!.body, "body two");
+});
+
+// The APIs line (field-notes README, "The APIs bullet")
+
+const md = (...lines: string[]) => ["## S", "### One", ...lines].join("\n");
+const one = (...lines: string[]) => parseNoteEntries("notes/x.md", md(...lines))[0]!;
+
+test("parseNoteEntries reads the APIs line: code spans, a trailing call dropped", () => {
+  const e = one("- **Live-probed:** today", "- **APIs:** `ComponentNode.createInstance`, `figma.getNodeByIdAsync()`", "body");
+  assert.deepEqual(e.apis, ["ComponentNode.createInstance", "figma.getNodeByIdAsync"]);
+  assert.match(e.body, /\*\*APIs:\*\*/);
+});
+
+test("parseNoteEntries: `none` in any case, and no line at all", () => {
+  assert.equal(one("- **APIs:** none").apis, "none");
+  assert.equal(one("- **APIs:** None").apis, "none");
+  assert.equal(one("no line here").apis, undefined);
+});
+
+test("parseNoteEntries ignores an APIs line inside fenced code", () => {
+  assert.equal(one("```md", "- **APIs:** `PluginAPI.currentPage`", "```").apis, undefined);
+});
+
+test("parseNoteEntries rejects a malformed or repeated APIs line, naming the entry", () => {
+  assert.throws(() => one("- **APIs:** TBD"), (e: unknown) => e instanceof NoteFormatError && e.message.startsWith("notes/x.md#one: "));
+  assert.throws(() => one("- **APIs:** none", "- **APIs:** `PluginAPI.currentPage`"), NoteFormatError);
 });
 
 test("every rule's note#entry is a parsed entry anchor", () => {
