@@ -47,6 +47,8 @@ export function checkTool(
   if (code === undefined && paths === undefined) return inputError("Pass `code` (a script) or `path` (a plugin folder or files).");
   if (code !== undefined && paths !== undefined) return inputError("Pass `code` or `path`, not both.");
   if (code !== undefined && manifest !== undefined) return inputError("`manifest` applies to `path`, not to `code`.");
+  // An empty script would come back as "No findings": a clean result for a check of nothing.
+  if (code !== undefined && !code.trim()) return inputError("`code` is empty: pass the script to check.");
   if (paths?.length === 0) return inputError("`path` needs at least one plugin folder or file.");
   const missing = [...(paths ?? []), ...(manifest !== undefined ? [manifest] : [])].filter((p) => !existsSync(p));
   if (missing.length) {

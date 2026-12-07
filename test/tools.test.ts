@@ -64,6 +64,8 @@ test("check input errors", () => {
   assert.equal(checkTool({ code: "x", path: dir }, noLog).isError, true);
   assert.equal(checkTool({ code: "x", manifest: "m.json" }, noLog).isError, true);
   assert.equal(checkTool({ path: [] }, noLog).isError, true);
+  assert.equal(checkTool({ code: "" }, noLog).isError, true);
+  assert.equal(checkTool({ code: "  \n" }, noLog).isError, true);
   const missing = checkTool({ path: "does/not/exist" }, noLog);
   assert.equal(missing.isError, true);
   assert.match(missing.text, /does\/not\/exist/);
