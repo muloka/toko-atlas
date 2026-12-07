@@ -77,7 +77,7 @@ test("every rule's note#entry is a parsed entry anchor", () => {
   for (const r of rules) assert.ok(anchors.has(`${r.note}#${r.entry}`), `${r.note}#${r.entry}`);
 });
 
-test("93 entries across 14 note files (field-notes v5.10.0)", () => {
+test("93 entries across 14 note files (field-notes v5.10.1)", () => {
   assert.equal(index.notes.length, 93);
   assert.equal(new Set(index.notes.map((e) => e.note)).size, 14);
 });
@@ -198,4 +198,10 @@ test("entryLinks rejects a name the typings don't have, naming the entry and the
   for (const bad of ["ComponentNode.createInstanse", "variableComposedColor", "figma"]) {
     assert.throws(() => entryLinks(entry([bad]), index), (e: unknown) => e instanceof NoteFormatError && e.message.includes(`notes/x.md#x: "${bad}"`), bad);
   }
+});
+
+test("figma.clientStorage itself carries its quota and sharing entries (field-notes v5.10.1)", () => {
+  const entries = refsOf("PluginAPI.clientStorage").map((n) => n.entry);
+  assert.ok(entries.some((e) => e.startsWith("figmaclientstorage-has-a-5-mb-quota")), entries.join(", "));
+  assert.ok(entries.includes("figmaclientstorage-is-shared-across-files-for-the-same-plugin"), entries.join(", "));
 });
