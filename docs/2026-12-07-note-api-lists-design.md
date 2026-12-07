@@ -56,7 +56,14 @@ One bullet per entry, beside "Live-probed" and "Probe":
   links.
 - Types: `TypeInfo` gains `notes?: NoteRef[]`; `lookup` and `formatLookup` show a type's entries the way they do a
   member's.
-- The pin moves to the field-notes release that adds the lists (it includes v5.9.1).
+- Labels (Louis chose (b), 2026-12-07): field-notes v5.10.0 writes inherited members on the type the entry is about
+  (`ComponentNode.remove`), while Atlas stores the link on the declaring type (`BaseNodeMixin.remove`, shared by 41
+  types). The link stays there, so nothing is hidden from sibling types, and the entry is labelled with the type(s) it
+  was written for: `field notes (ComponentNode): A deleted component still resolves…`. Hiding the entry unless the
+  lookup goes through that type was rejected: a note written for `FrameNode.resize` would vanish from
+  `ComponentNode.resize`.
+- The pin moves to the field-notes release that adds the lists: v5.10.0 (a5e721f), which includes v5.9.1. All 350
+  listed names resolve; 7 entries say `none`.
 
 ## Tests
 

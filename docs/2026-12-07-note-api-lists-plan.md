@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Link each field-notes entry to exactly the APIs its `- **APIs:**` line lists (members and types), fall back to today's code-span matching for entries without the line, and show a type's entries in `lookup`.
+**Goal:** Link each field-notes entry to exactly the APIs its `- **APIs:**` line lists (members and types), fall back to today's code-span matching for entries without the line, show a type's entries in `lookup`, and label an entry with the type it was written for when Atlas stores it on a shared declaration.
 
-**Architecture:** `parseNoteEntries` reads the line into `NoteEntry.apis`. A new pure `entryLinks(entry, index)` in `src/notes.ts` turns an entry into the member keys and type names it links to, throwing on a name the typings don't have; `scripts/build-index.ts` uses it in place of its inline `apiRefsInEntry` loop and records links on `Decl.notes` and the new `TypeInfo.notes`. `lookup`'s type result gains resolved `notes`, and `formatLookup` prints them.
+**Architecture:** `parseNoteEntries` reads the line into `NoteEntry.apis`. A new pure `entryLinks(entry, index)` in `src/notes.ts` turns an entry into the member keys and type names it links to, throwing on a name the typings don't have; `scripts/build-index.ts` uses it in place of its inline `apiRefsInEntry` loop and records links on `Decl.notes` and the new `TypeInfo.notes`. `lookup`'s type result gains resolved `notes`, and `formatLookup` prints them. A link made from `ComponentNode.remove` is stored on `BaseNodeMixin.remove` with `on: ["ComponentNode"]`, which lookup and search print as a label (Louis's choice (b)).
 
 **Tech Stack:** TypeScript (tsc 7), Node's test runner, ts-morph (build only). jj for commits.
 
@@ -16,6 +16,7 @@
 - The line: `- **APIs:** ` then code spans, or `none`. Items: `Type.member` (inherited members resolve to their declaring type), a `figma.…` chain, or a type name. Names as in `@figma/plugin-typings`.
 - A listed name the typings don't have fails the build, naming `note#entry` and the name.
 - Explicit lists are authoritative: they bypass `NEVER_LINKED` (`name`, `id`, `type`) and `MAX_OWNERS`.
+- Nothing is hidden by type: a link on a shared declaration shows on every type that has it, labelled with the type(s) the entry named.
 - Search indexing of types and ranking are out of scope (`#6` parts 5 first half and 3).
 - Don't edit, commit or publish anything in field-notes (`vendor/field-notes` included); route problems through its thread.
 - Own test runs use `env -u TOKO_ATLAS_LOG`.
@@ -97,7 +98,7 @@ Expected: all pass (the pinned v5.9.0 notes have no APIs lines, so nothing else 
 
 **Interfaces:**
 - Consumes: `NoteEntry.apis`, `NoteFormatError` (Task 1); `resolveChain` (`src/index/resolve.ts`); `apiRefsInEntry`.
-- Produces: `entryLinks(entry: NoteEntry, index: ApiIndex): { decls: string[]; types: string[] }` (deduplicated, in list order); `TypeInfo.notes?: NoteRef[]` written by the build.
+- Produces: `interface EntryLink { key: string; on: string[] }`; `entryLinks(entry: NoteEntry, index: ApiIndex): { decls: EntryLink[]; types: string[] }` (one `EntryLink` per declaration, in list order); `NoteRef.on?: string[]` and `TypeInfo.notes?: NoteRef[]`, written by the build.
 
 - [ ] **Step 1: Write the failing tests** in `test/notes.test.ts`
 
@@ -106,21 +107,29 @@ const entry = (apis?: string[] | "none", body = ""): NoteEntry => ({ note: "note
 
 test("entryLinks: a list links exactly its names, inherited members to their declaring type", () => {
   assert.deepEqual(entryLinks(entry(["ComponentNode.createInstance", "ComponentNode.appendChild", "figma.getNodeByIdAsync"]), index), {
-    decls: ["ComponentNode.createInstance", "ChildrenMixin.appendChild", "PluginAPI.getNodeByIdAsync"],
+    decls: [
+      { key: "ComponentNode.createInstance", on: [] },
+      { key: "ChildrenMixin.appendChild", on: ["ComponentNode"] },
+      { key: "PluginAPI.getNodeByIdAsync", on: [] },
+    ],
     types: [],
   });
+  // A longer chain is labelled with the type its walk reached.
+  assert.deepEqual(entryLinks(entry(["figma.currentPage.appendChild"]), index).decls, [{ key: "ChildrenMixin.appendChild", on: ["PageNode"] }]);
   assert.deepEqual(entryLinks(entry(["VariableComposedColor"]), index), { decls: [], types: ["VariableComposedColor"] });
 });
 
-test("entryLinks: two names for one declaration link once; a list may name name, id or type", () => {
-  assert.deepEqual(entryLinks(entry(["ComponentNode.appendChild", "FrameNode.appendChild"]), index).decls, ["ChildrenMixin.appendChild"]);
-  assert.deepEqual(entryLinks(entry(["BaseNodeMixin.name"]), index).decls, ["BaseNodeMixin.name"]);
+test("entryLinks: two names for one declaration link once, with both labels; a list may name name, id or type", () => {
+  assert.deepEqual(entryLinks(entry(["ComponentNode.appendChild", "FrameNode.appendChild"]), index).decls, [
+    { key: "ChildrenMixin.appendChild", on: ["ComponentNode", "FrameNode"] },
+  ]);
+  assert.deepEqual(entryLinks(entry(["BaseNodeMixin.name"]), index).decls, [{ key: "BaseNodeMixin.name", on: [] }]);
 });
 
 test("entryLinks: none links nothing; no list falls back to code-span matching", () => {
   const body = "Use `figma.variables.setBoundVariableForPaint()` here.";
   assert.deepEqual(entryLinks(entry("none", body), index), { decls: [], types: [] });
-  assert.deepEqual(entryLinks(entry(undefined, body), index), { decls: ["VariablesAPI.setBoundVariableForPaint"], types: [] });
+  assert.deepEqual(entryLinks(entry(undefined, body), index), { decls: [{ key: "VariablesAPI.setBoundVariableForPaint", on: [] }], types: [] });
 });
 
 test("entryLinks rejects a name the typings don't have, naming the entry and the name", () => {
@@ -130,7 +139,7 @@ test("entryLinks rejects a name the typings don't have, naming the entry and the
 });
 ```
 
-Also replace the test "no note links a bare name, id or type" with "fallback matching never links name, id or type": for every `index.notes` entry without `apis`, `entryLinks(e, index).decls` has no key matching `/\.(name|id|type)$/`.
+Also replace the test "no note links a bare name, id or type" with "fallback matching never links name, id or type": for every `index.notes` entry without `apis`, no `entryLinks(e, index).decls[].key` matches `/\.(name|id|type)$/`.
 
 - [ ] **Step 2: Run them to see them fail**
 
@@ -139,7 +148,7 @@ Expected: FAIL (`entryLinks` not exported).
 
 - [ ] **Step 3: Implement `entryLinks`, then use it in the build**
 
-`apis` undefined → `{ decls: apiRefsInEntry(title + "\n" + body), types: [] }`. `"none"` → empty. Otherwise per name: one part → a type if `Object.hasOwn(index.types, name)` (exact case); two or more → `resolveChain`, a `key` result links that declaration; anything else → `NoteFormatError("<note>#<entry>: \"<name>\" isn't in the typings")`. In `build-index.ts`, attach each entry's `decls` to `decls[key].notes` and its `types` to `types[name].notes`, skipping an existing `{note, entry}` as today; the stats line adds `and N types`.
+`apis` undefined → each `apiRefsInEntry(title + "\n" + body)` key with `on: []`, `types: []`. `"none"` → empty. Otherwise per name: one part → a type if `Object.hasOwn(index.types, name)` (exact case); two or more → `resolveChain`, a `key` result links that declaration; anything else → `NoteFormatError("<note>#<entry>: \"<name>\" isn't in the typings")`. The label is the type the name reached its member on: `parts[0]` for `Type.member`; for a longer chain, the `typeRef` of the chain without its last part (`figma.currentPage` → `PageNode`). It goes in `on` only when it differs from the result's `owner`, without repeats. In `build-index.ts`, attach each entry's `decls` to `decls[key].notes` as `{ note, entry, on }` (`on` omitted when empty) and its `types` to `types[name].notes`, skipping an existing `{note, entry}` as today; the stats line adds `and N types`.
 
 - [ ] **Step 4: Run the whole suite**
 
@@ -207,13 +216,53 @@ Expected: all pass.
 
 `jj describe -m "feat: lookup shows a type's field-notes entries (#6 part 5)" && jj new`
 
-### Task 4: Pin the field-notes release with the lists
-
-Starts only when the field-notes thread has released the lists and Louis approves the pin. Its tag and full commit are the inputs.
+### Task 4: Label an entry with the type it was written for
 
 **Files:**
-- Modify: `atlas.config.json`; the pin's tag/commit in `src/lint.ts`, `src/lexer.ts`, `src/rules/types.ts`, `src/rules/run.ts` (only where field-notes' `scripts/lint_plugin.py` or `rules/README.md` are unchanged; otherwise re-check the port), `test/config.test.ts`, `test/index-build.test.ts`, `test/cli.test.ts`, `test/search.test.ts`, `test/notes.test.ts`
-- Modify: `README.md` (one paragraph under the command table: how entries link, and that `lookup` shows a type's entries)
+- Modify: `src/notes.ts` (`notesFor` returns `LinkedNote[]`)
+- Modify: `src/format.ts` (`formatNotes`, and `formatSearch`'s note lines)
+- Modify: `src/search.ts` (`describeHits` notes carry `on`)
+- Modify: `src/lookup.ts` (member result `notes: LinkedNote[]`)
+- Test: `test/format.test.ts`, `test/search.test.ts`
+
+**Interfaces:**
+- Consumes: `NoteRef.on` (Task 2), `notesFor` (Task 3).
+- Produces: `type LinkedNote = NoteEntry & { on?: string[] }`; `notesFor(index, holder): LinkedNote[]`, copying the ref's `on`; search hit notes `{ title: string; url: string; on?: string[] }`.
+
+- [ ] **Step 1: Write the failing tests**
+
+On a `structuredClone(loadIndex())` whose `decls["BaseNodeMixin.remove"].notes` is set to `[{ note: "notes/dynamic-page-and-events.md", entry: "a-deleted-component-still-resolves-by-id-with-parent-null-and-removed-false", on: ["ComponentNode", "ComponentSetNode"] }]`:
+
+- `formatLookup(lookup(idx, "FrameNode.remove"), idx)` contains the line `  - (ComponentNode, ComponentSetNode) A deleted component still resolves by id, with parent: null and removed: false: https://…#a-deleted-component-still-resolves-by-id-with-parent-null-and-removed-false` (the entry shows through a sibling type, labelled);
+- `formatSearch("q", describeHits(idx, [{ key: "BaseNodeMixin.remove", score: 1 }]))` contains `  - field notes (ComponentNode, ComponentSetNode): A deleted component still resolves by id`;
+- a ref without `on` prints as today: `  - <title>: <url>` and `  - field notes: <title>: <url>`;
+- `describeHits(...)[0].notes[0].on` deep-equals `["ComponentNode", "ComponentSetNode"]`, and is absent for a ref without `on` (for `--json`).
+
+- [ ] **Step 2: Run them to see them fail**
+
+Run: `npm run build:ts && env -u TOKO_ATLAS_LOG node --test dist/test/format.test.js dist/test/search.test.js`
+Expected: FAIL (no labels).
+
+- [ ] **Step 3: Implement**
+
+`notesFor` maps each ref to its entry plus the ref's `on` when present. The label is `(` + `on.join(", ")` + `)`: in `formatNotes` it goes before the title, `  - (A, B) Title: url`; in `formatSearch`, after "field notes", `  - field notes (A, B): Title: url`. The once-per-answer rule stays keyed by URL.
+
+- [ ] **Step 4: Run the whole suite**
+
+Run: `env -u TOKO_ATLAS_LOG npm test`
+Expected: all pass.
+
+- [ ] **Step 5: Commit**
+
+`jj describe -m "feat: label a field-notes entry with the type it was written for (#6 part 4)" && jj new`
+
+### Task 5: Pin field-notes v5.10.0, which has the lists
+
+field-notes v5.10.0, commit `a5e721f4672bc3d58b660f8675790208a15d5ed2`, released 2026-12-07 with all 93 lists (7 `none`, 350 names). Its lint rules and `scripts/lint_plugin.py` are unchanged since v5.9.0, so the port's header comments only change their version.
+
+**Files:**
+- Modify: `atlas.config.json`; the version in the header comments of `src/lint.ts`, `src/lexer.ts`, `src/rules/types.ts`, `src/rules/run.ts`; the pin in `test/config.test.ts`, `test/index-build.test.ts`, `test/cli.test.ts`, `test/search.test.ts`, `test/notes.test.ts`
+- Modify: `README.md` (one paragraph under the command table: how entries link, that a label names the type an entry was written for, and that `lookup` shows a type's entries)
 - Test: `test/notes.test.ts`, `test/lookup.test.ts`, and whichever expectation lists change
 
 - [ ] **Step 1: Move the pin and build**
@@ -224,7 +273,7 @@ Expected: the build succeeds. If it fails with `NoteFormatError`, send the entry
 - [ ] **Step 2: Add the real-data tests** in `test/notes.test.ts` (and `lookup.test.ts` for the type)
 
 - every pinned entry has an APIs line: `index.notes.every((e) => e.apis !== undefined)`;
-- `notes/dynamic-page-and-events.md#a-deleted-component-still-resolves-by-id-with-parent-null-and-removed-false` links `ComponentNode.createInstance` and `ChildrenMixin.appendChild`, and not `BuzzAPI.createInstance` or `TableCellNode.parent`;
+- `notes/dynamic-page-and-events.md#a-deleted-component-still-resolves-by-id-with-parent-null-and-removed-false` links `ComponentNode.createInstance` and `ChildrenMixin.appendChild` (labelled `ComponentNode`), and not `BuzzAPI.createInstance` or `TableCellNode.parent`;
 - `lookup(index, "VariableComposedColor")` notes include `a-composed-colours-opacity-applies-only-when-its-colour-is-fully-opaque`;
 - `TimerAPI.start` has no `each-segment-from-getstyledtextsegmentsfontname-…` note;
 - `BaseNonResizableTextMixin.fontName` has no `figmauipostmessage-sends-map-set-and-date-as--and-throws-on-functions-and-figmamixed` note.
@@ -242,4 +291,4 @@ Expected: all pass.
 
 - [ ] **Step 5: Commit, and hand the release to Louis**
 
-`jj describe -m "feat: field-notes <tag>: each entry lists its APIs, so notes link only where they apply (#6 part 4)" && jj new`. Release (0.7.0, since `lookup` output changes), push, CI, npm and the #6 comment follow the usual flow when Louis says so.
+`jj describe -m "feat: field-notes v5.10.0: each entry lists its APIs, so notes link only where they apply (#6 part 4)" && jj new`. Release (0.7.0, since `lookup` output changes), push, CI, npm and the #6 comment follow the usual flow when Louis says so.
