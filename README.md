@@ -2,9 +2,9 @@
 
 > Toko Atlas works on its own: it doesn't need figma-console-mcp or its Toko Relay plugin, whatever the shared name suggests.
 
-A lookup and script-check tool for agents that write Figma Plugin API code. It combines what [`@figma/plugin-typings`](https://www.npmjs.com/package/@figma/plugin-typings) says the API offers with what the field notes found actually breaks at runtime. The plan is one npm package that runs as a command-line tool and as an MCP server, next to any Figma tool that runs Plugin API code.
+A lookup and script-check tool for agents that write Figma Plugin API code. It combines what [`@figma/plugin-typings`](https://www.npmjs.com/package/@figma/plugin-typings) says the API offers with what the field notes found actually breaks at runtime. It's one npm package that runs as a command-line tool and as an MCP server, next to any Figma tool that runs Plugin API code.
 
-**Status:** stage 1, a command-line tool on npm. The MCP server is stage 3.
+**Status:** a command-line tool and an MCP server, on npm. Better search ranking (stage 2) comes next, planned from real agent questions.
 
 ## Use
 
@@ -26,7 +26,7 @@ From a clone, `npm install && npm run build && npm link` does the same. The buil
 | Command | Does | Exit code |
 |---|---|---|
 | `lookup <name>...` | What the typings say about `figma.a.b`, `Type.member`, `Type` or a member name, with linked field-notes entries | 1 if a name isn't in the typings |
-| `search <question...>` | The 5 API members that best match a plain-language question, deprecated ones left out | 0 |
+| `search <question...>` | The 5 API members that best match a plain-language question, deprecated ones left out, each with a summary and any warnings (below) | 0 |
 | `check [path...]` | field-notes' lint rules, plus Atlas's own checks (below). With no path or `-`, checks a script read from stdin | 1 if it finds anything, 2 if it couldn't check everything |
 
 All three take `--json`. `check` also takes `--manifest <file>`, for paths only. Every command exits 2 on a usage error or a path that doesn't exist. `check` also exits 2 when it couldn't check a file, such as one it can't read or a named file that isn't JS/TS or HTML (it lists them on stderr), or when it found no JS/TS or HTML files at all. An incomplete check isn't a clean one. `lookup` accepts names as code writes them, such as `figma.loadFontAsync()` or `selection[0].fills`.
@@ -39,15 +39,50 @@ All three take `--json`. `check` also takes `--manifest <file>`, for paths only.
 - `[needs-load-all-pages]`: in a plugin folder whose manifest has `dynamic-page`, a call to `figma.root.findAll`, `findOne`, `findAllWithCriteria` or `findWidgetNodesByWidgetId` when no worker file calls `figma.loadAllPagesAsync()`. The typings say these need it first. A script on stdin doesn't get this one: the plugin that runs it decides whether pages are loaded, and figma-console-mcp's bridge loads them when it starts.
 - `[deprecated-api]`: any other deprecated call, such as `figma.getSlideGrid`. It still works, but has a replacement.
 
+`search` puts warnings under a result when the field notes or the typings know a trap: a field-notes rule about that API and the API its fix uses, an overload that throws under `dynamic-page`, or a call that needs `figma.loadAllPagesAsync()` first. Linked field-notes entries follow. The ranking is rough, so confirm a pick with `lookup`.
+
+```
+$ toko-atlas search bind a variable to a fill color
+SceneNodeMixin.setBoundVariable  Binds the provided `field` on this node to the given variable. …
+  ! field-notes rule paint-bound-variable is about this API; its fix uses VariablesAPI.setBoundVariableForPaint
+  ! an overload throws under dynamic-page: setBoundVariable( field: …, variableId: string | null, ): void
+  - field notes: Paint variable bindings cannot use node.setBoundVariable('fills', variable): https://github.com/…
+…
+VariablesAPI.setBoundVariableForPaint  Helper function to bind a variable to a {@link SolidPaint}.
+…
+```
+
 - [Vision and prototype results](docs/2026-12-05-vision.md)
 - [Spike 00: index and search prototype](spikes/00-index-prototype/)
 - [Spec: files and roles](spec/files-and-roles.md), meaning which code `atlas_check` checks and as what
 
-### Logging what agents ask (optional)
+## Use it as an MCP server
 
-Set `TOKO_ATLAS_LOG` to a file path, and each command appends one JSON line to it: the `search` question and its results, each `lookup` name and what it resolved to, and `check`'s finding ids and lines. It never records a checked script's code or file paths. It's off by default, and a log that can't be written never changes a command's result. Real questions from this log become stage 2's search tests.
+`toko-atlas mcp` offers the same three commands as MCP tools over stdio, so an agent in any project can call them. To add it to Claude Code for every project:
+
+```bash
+claude mcp add toko-atlas -s user -- npx -y toko-atlas mcp
+```
+
+For Claude Desktop, Cursor and other clients, add it to the client's MCP configuration:
+
+```json
+{ "mcpServers": { "toko-atlas": { "command": "npx", "args": ["-y", "toko-atlas", "mcp"] } } }
+```
+
+- `atlas_lookup`: `names`, 1 to 20 API names. Answers as `lookup` does.
+- `atlas_search`: `question`, in plain words. Answers as `search` does, warnings included.
+- `atlas_check`: `code`, a script as sent to `figma_execute`, or `path`, a plugin folder or files, with an optional `manifest`. Use absolute paths: relative ones start from the server's working directory. It gives the same findings as `check`, then a closing line, since a tool result has no exit code: "No findings in …" when clean, or that the check is incomplete and why.
+
+The tools only read. Input a tool can't use comes back as an error result; findings never do.
+
+## Logging what agents ask (optional)
+
+Set `TOKO_ATLAS_LOG` to a file path, and each command or tool call appends one JSON line to it: the `search` question and its results, each `lookup` name and what it resolved to, and `check`'s finding ids and lines. It never records a checked script's code or file paths. Each line's `via` says whether it came from the command line or the MCP server. It's off by default, and a log that can't be written never changes a command's result. Real questions from this log become stage 2's search tests.
 
 ```bash
 export TOKO_ATLAS_LOG="$HOME/.toko-atlas/usage.jsonl"
 ```
+
+An MCP client started from your shell usually passes this on to the servers it starts. For one that doesn't, such as a desktop app, set it in the server's configuration: `claude mcp add toko-atlas -s user -e TOKO_ATLAS_LOG="$HOME/.toko-atlas/usage.jsonl" -- npx -y toko-atlas mcp`, or `"env": { "TOKO_ATLAS_LOG": "/Users/you/.toko-atlas/usage.jsonl" }` next to `"command"` in the JSON.
 
