@@ -29,7 +29,7 @@ From a clone, `npm install && npm run build && npm link` does the same. The buil
 | `search <question...>` | The 5 API members that best match a plain-language question, deprecated ones left out, each with a summary and any warnings (below) | 0 |
 | `check [path...]` | field-notes' lint rules, plus Atlas's own checks (below). With no path or `-`, checks a script read from stdin | 1 if it finds anything, 2 if it couldn't check everything |
 
-All three take `--json`. `check` also takes `--manifest <file>`, for paths only. Every command exits 2 on a usage error or a path that doesn't exist. `check` also exits 2 when it couldn't check a file, such as one it can't read or a named file that isn't JS/TS or HTML (it lists them on stderr), or when it found no JS/TS or HTML files at all. An incomplete check isn't a clean one. `lookup` accepts names as code writes them, such as `figma.loadFontAsync()` or `selection[0].fills`.
+All three take `--json`. `check` also takes `--manifest <file>`, for paths only. Every command exits 2 on a usage error or a path that doesn't exist. `check` also exits 2 when it couldn't check a file, such as one it can't read or a named file that isn't JS/TS or HTML (it lists them on stderr), when it found no JS/TS or HTML files at all, or when the script on stdin is empty or only whitespace. An incomplete check isn't a clean one. `lookup` accepts names as code writes them, such as `figma.loadFontAsync()` or `selection[0].fills`.
 
 `check` labels each finding with its rule, such as `[dynamic-page-sync-api]` from field-notes. Atlas's own checks use these labels:
 

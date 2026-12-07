@@ -82,6 +82,19 @@ test("a script that doesn't parse exits 1 with a syntax-error finding", () => {
   assert.ok(r.stdout.startsWith("<code>:1: [syntax-error] The script doesn't parse as JavaScript"), r.stdout);
 });
 
+test("check exits 2 when the script on stdin is empty: nothing was checked", () => {
+  for (const args of [["check"], ["check", "-"]]) {
+    for (const input of ["", "\n  \n"]) {
+      const r = run(args, input);
+      assert.equal(r.status, 2, JSON.stringify({ args, input }));
+      assert.equal(r.stdout, "");
+      assert.match(r.stderr, /empty/);
+    }
+  }
+  // A script that is only comments was checked, and is clean.
+  assert.equal(run(["check"], "// only a comment\n").status, 0);
+});
+
 test("check on a path that doesn't exist exits 2", () => {
   const r = run(["check", "does/not/exist"]);
   assert.equal(r.status, 2);

@@ -21,7 +21,7 @@ Options:
   -h, --help          Show this help
 
 Exit codes: 0 ok; 1 check found something, or lookup found nothing; 2 usage error, a path that doesn't exist,
-or check couldn't check a file (it says which on stderr) or found no JS/TS or HTML files.`;
+or check couldn't check a file (it says which on stderr), found no JS/TS or HTML files, or got an empty script.`;
 
 class UsageError extends Error {}
 
@@ -78,9 +78,13 @@ async function main(argv: string[]): Promise<number | undefined> {
       for (const p of [...(fromStdin ? [] : args), ...(values.manifest !== undefined ? [values.manifest] : [])]) {
         if (!existsSync(p)) throw new UsageError(`no such file or directory: ${p}`);
       }
-      const result = check(
-        fromStdin ? { kind: "code", code: readStdin() } : { kind: "paths", paths: args, manifest: values.manifest },
-      );
+      const code = fromStdin ? readStdin() : undefined;
+      // An empty script would exit 0 with no findings: a clean result for a check of nothing.
+      if (code !== undefined && !code.trim()) {
+        process.stderr.write("toko-atlas: the script on stdin is empty, so there's nothing to check\n");
+        return 2;
+      }
+      const result = check(code !== undefined ? { kind: "code", code } : { kind: "paths", paths: args, manifest: values.manifest });
       logUsage("cli", [checkLogEntry(fromStdin ? "code" : "paths", result, loadIndex().meta.typings)]);
       if (values.json) out(JSON.stringify(result, null, 2));
       else for (const f of result.findings) out(formatFinding(f));
