@@ -18,6 +18,7 @@ test("notesFor gives a member's linked field-notes entries", () => {
     "`node.boundVariables` returns a single alias for some fields and an array for others",
     "Binding `cornerRadius` binds the four corners, and `setBoundVariable('cornerRadius', null)` doesn't unbind them",
     "`setBoundVariable(field, null)` doesn't clear a text binding that covers only part of the text",
+    "`strokes = []` drops the variable bindings on the stroke weights",
   ]);
 });
 

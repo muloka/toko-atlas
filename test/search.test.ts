@@ -71,19 +71,23 @@ test("a trap's warnings: the field-notes rule, and the overload that throws", ()
   assert.deepEqual(r.notes, [
     {
       title: "Paint variable bindings cannot use node.setBoundVariable('fills', variable)",
-      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.7.0/notes/variables-and-tokens.md#paint-variable-bindings-cannot-use-nodesetboundvariablefills-variable",
+      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.8.0/notes/variables-and-tokens.md#paint-variable-bindings-cannot-use-nodesetboundvariablefills-variable",
     },
     {
       title: "node.boundVariables returns a single alias for some fields and an array for others",
-      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.7.0/notes/variables-and-tokens.md#nodeboundvariables-returns-a-single-alias-for-some-fields-and-an-array-for-others",
+      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.8.0/notes/variables-and-tokens.md#nodeboundvariables-returns-a-single-alias-for-some-fields-and-an-array-for-others",
     },
     {
       title: "Binding cornerRadius binds the four corners, and setBoundVariable('cornerRadius', null) doesn't unbind them",
-      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.7.0/notes/variables-and-tokens.md#binding-cornerradius-binds-the-four-corners-and-setboundvariablecornerradius-null-doesnt-unbind-them",
+      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.8.0/notes/variables-and-tokens.md#binding-cornerradius-binds-the-four-corners-and-setboundvariablecornerradius-null-doesnt-unbind-them",
     },
     {
       title: "setBoundVariable(field, null) doesn't clear a text binding that covers only part of the text",
-      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.7.0/notes/variables-and-tokens.md#setboundvariablefield-null-doesnt-clear-a-text-binding-that-covers-only-part-of-the-text",
+      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.8.0/notes/variables-and-tokens.md#setboundvariablefield-null-doesnt-clear-a-text-binding-that-covers-only-part-of-the-text",
+    },
+    {
+      title: "strokes = [] drops the variable bindings on the stroke weights",
+      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.8.0/notes/variables-and-tokens.md#strokes---drops-the-variable-bindings-on-the-stroke-weights",
     },
   ]);
 });
