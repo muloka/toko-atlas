@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { GUIDE_MAP } from "../src/guide-map.ts";
 import { loadIndex } from "../src/index/load.ts";
 import { resolveChain } from "../src/index/resolve.ts";
 
@@ -110,4 +111,20 @@ test("decls carry guides from typings links and from GUIDE_MAP", () => {
 
 test("no decl has more than 3 guides", () => {
   for (const [k, d] of Object.entries(index.decls)) assert.ok((d.guides?.length ?? 0) <= 3, k);
+});
+
+// Guide pages the typings link today (1.143.0), checked by hand. A typings upgrade that links a new or odd-looking
+// page fails here, so a person checks the link once before agents are sent to it.
+const TYPINGS_GUIDES = [
+  "accessing-document", "adding-pattern-fills-and-strokes", "codegen-plugins", "creating-ui", "css-variables",
+  "editing-properties", "manifest", "plugin-parameters", "requiring-payment", "setting-editor-type",
+  "textreview-plugins", "working-in-dev-mode", "working-with-component-properties", "working-with-images",
+  "working-with-text", "working-with-variables",
+];
+
+test("every guide in the index is a known guide page", () => {
+  const known = new Set([...TYPINGS_GUIDES, ...Object.keys(GUIDE_MAP)]);
+  for (const [k, d] of Object.entries(index.decls)) {
+    for (const g of d.guides ?? []) assert.ok(known.has(g), `${k}: ${g} is new; check the link, then add it to TYPINGS_GUIDES`);
+  }
 });

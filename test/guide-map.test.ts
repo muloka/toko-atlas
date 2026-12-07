@@ -21,6 +21,8 @@ test("guideSlugsInDoc finds guides, not reference pages, once each", () => {
 test("resolveGuides matches a declaration key or the declaring type exactly", () => {
   assert.deepEqual(resolveGuides("VariablesAPI.getVariableByIdAsync", empty), ["working-with-variables"]);
   assert.deepEqual(resolveGuides("PluginAPI.loadAllPagesAsync", empty), ["accessing-document"]);
+  // figma.variables, the entry point an agent looks up while getting oriented.
+  assert.deepEqual(resolveGuides("PluginAPI.variables", empty), ["working-with-variables"]);
   assert.deepEqual(resolveGuides("PluginAPI.createRectangle", empty), []);
   // "TextNode" is a pattern; an owner it merely prefixes is not matched.
   assert.deepEqual(resolveGuides("TextNodeX.y", empty), []);

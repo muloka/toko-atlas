@@ -5,7 +5,7 @@
 import type { Decl } from "./index/types.ts";
 
 export const GUIDE_MAP: Record<string, string[]> = {
-  "working-with-variables": ["VariablesAPI", "Variable", "VariableCollection"],
+  "working-with-variables": ["VariablesAPI", "Variable", "VariableCollection", "PluginAPI.variables"],
   "accessing-document": [
     "PluginAPI.loadAllPagesAsync",
     "PluginAPI.getNodeByIdAsync",
