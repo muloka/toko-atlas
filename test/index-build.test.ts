@@ -98,3 +98,16 @@ test("meta records the typings version and the field-notes pin", () => {
   });
   assert.deepEqual(index.globals, { figma: "PluginAPI" });
 });
+
+test("decls carry guides from typings links and from GUIDE_MAP", () => {
+  const { decls } = index;
+  assert.deepEqual(decls["SceneNodeMixin.setBoundVariable"]!.guides, ["working-with-variables"]);
+  assert.ok(decls["VariablesAPI.setBoundVariableForPaint"]!.guides?.includes("working-with-variables"));
+  assert.ok(decls["PluginAPI.loadAllPagesAsync"]!.guides?.includes("accessing-document"));
+  assert.ok(decls["BaseNonResizableTextMixin.setRangeFontName"]!.guides?.includes("working-with-text"));
+  assert.equal(decls["PluginAPI.createRectangle"]!.guides, undefined);
+});
+
+test("no decl has more than 3 guides", () => {
+  for (const [k, d] of Object.entries(index.decls)) assert.ok((d.guides?.length ?? 0) <= 3, k);
+});

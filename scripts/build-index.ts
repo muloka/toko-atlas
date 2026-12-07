@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import MiniSearch from "minisearch";
 import { Node, Project, SyntaxKind, ts, type JSDocableNode, type Node as TsNode } from "ts-morph";
 import { readConfig } from "../src/config.ts";
+import { resolveGuides } from "../src/guide-map.ts";
 import type { ApiIndex, Decl, NoteEntry, Overload, TypeInfo } from "../src/index/types.ts";
 import { apiRefsInEntry, parseNoteEntries } from "../src/notes.ts";
 import { dataPath, packageRoot, vendorPath } from "../src/paths.ts";
@@ -85,6 +86,8 @@ function addDecl(owner: string, name: string, declarations: TsNode[]) {
     if (overloads.every((o) => o.throwsUnderDynamicPage)) entry.throwsUnderDynamicPage = true;
   }
   if (docs.every((d) => NEEDS_LOAD_ALL_PAGES.test(d.doc))) entry.needsLoadAllPages = true;
+  const guides = resolveGuides(key, entry);
+  if (guides.length) entry.guides = guides;
   if (Node.isPropertySignature(first)) {
     if (first.isReadonly()) entry.readonly = true;
     const tn = first.getTypeNode()?.getText();

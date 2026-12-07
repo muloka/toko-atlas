@@ -32,6 +32,8 @@ export interface Decl {
   /** For a deprecated member, the first {@link} of its @deprecated text, as Owner.member. */
   replacement?: string;
   notes?: NoteRef[];
+  /** Guide page slugs, typings links first, then GUIDE_MAP matches; at most 3. */
+  guides?: string[];
 }
 
 export type TypeInfo =
