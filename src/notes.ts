@@ -1,7 +1,7 @@
 // Field-notes entries (### headings in notes/*.md) and the APIs they mention.
 import { readConfig } from "./config.ts";
 import { resolveChain } from "./index/resolve.ts";
-import { own, type ApiIndex, type Decl, type NoteEntry } from "./index/types.ts";
+import { own, type ApiIndex, type NoteEntry, type NoteRef } from "./index/types.ts";
 
 /**
  * GitHub's heading anchor, as field-notes' github_slug computes it: lowercase, keep letters, digits, _, - and spaces,
@@ -176,9 +176,9 @@ export function entryLinks(entry: NoteEntry, index: ApiIndex): { decls: EntryLin
   return { decls: [...decls].map(([key, on]) => ({ key, on })), types };
 }
 
-/** The field-notes entries a declaration links to. */
-export function notesFor(index: ApiIndex, decl: Decl): NoteEntry[] {
-  return (decl.notes ?? []).flatMap((ref) => index.notes.filter((n) => n.note === ref.note && n.entry === ref.entry));
+/** The field-notes entries a declaration or type links to. */
+export function notesFor(index: ApiIndex, holder: { notes?: NoteRef[] }): NoteEntry[] {
+  return (holder.notes ?? []).flatMap((ref) => index.notes.filter((n) => n.note === ref.note && n.entry === ref.entry));
 }
 
 /** An entry's link, at the pinned field-notes release. */

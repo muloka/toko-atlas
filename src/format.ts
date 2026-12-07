@@ -43,10 +43,13 @@ export function formatLookup(r: LookupResult, index: ApiIndex): string {
     }
     case "type": {
       const info = r.info;
-      if (info.kind === "type") return `${r.name} = ${info.definition ?? "?"}\n${indent(info.doc || "(no doc)")}`;
+      if (info.kind === "type") {
+        return [`${r.name} = ${info.definition ?? "?"}`, indent(info.doc || "(no doc)"), ...formatNotes(r.notes)].join("\n");
+      }
       const own = Object.values(info.members).filter((o) => o === r.name).length;
       const ext = info.extends.length ? `, extends ${info.extends.join(", ")}` : "";
-      return `${r.name}  [interface, ${Object.keys(info.members).length} members, ${own} own${ext}]\n${indent(info.doc || "(no doc)")}`;
+      const head = `${r.name}  [interface, ${Object.keys(info.members).length} members, ${own} own${ext}]`;
+      return [head, indent(info.doc || "(no doc)"), ...formatNotes(r.notes)].join("\n");
     }
     case "candidates": {
       const shown = r.keys.slice(0, 20).map((k) => `  ${k}${index.decls[k]!.deprecated ? "  [deprecated]" : ""}`);

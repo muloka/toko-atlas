@@ -78,3 +78,18 @@ test("formatSearch prints a guide once per answer, under the first result that l
   // Under the first result: before the second result's own line (its name also appears in the first one's warning).
   assert.ok(text.indexOf(`- guide: ${url}`) < text.indexOf("\nVariablesAPI.setBoundVariableForPaint  "), text);
 });
+
+test("formatLookup lists a type's field notes, for aliases and interfaces", () => {
+  const composed = { note: "notes/variables-and-tokens.md", entry: "a-composed-colours-opacity-applies-only-when-its-colour-is-fully-opaque" };
+  const idx = structuredClone(loadIndex());
+  idx.types.VariableComposedColor!.notes = [composed];
+  idx.types.PaintStyle!.notes = [composed];
+  for (const name of ["VariableComposedColor", "PaintStyle"]) {
+    const text = formatLookup(lookup(idx, name), idx);
+    assert.match(
+      text,
+      /\n  Field notes:\n  - A composed colour's opacity applies only when its colour is fully opaque: https:\/\/github\.com\/muloka\/figma-plugin-field-notes\/blob\/v[\d.]+\/notes\/variables-and-tokens\.md#a-composed-colours/,
+      name,
+    );
+  }
+});

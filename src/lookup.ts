@@ -5,7 +5,7 @@ import { notesFor } from "./notes.ts";
 
 export type LookupResult =
   | { kind: "member"; query: string; key: string; via: string; decl: Decl; notes: NoteEntry[]; guides: string[] }
-  | { kind: "type"; query: string; name: string; info: TypeInfo }
+  | { kind: "type"; query: string; name: string; info: TypeInfo; notes: NoteEntry[] }
   | { kind: "candidates"; query: string; keys: string[] }
   | { kind: "missing"; query: string; missingOn?: string; member?: string };
 
@@ -21,6 +21,11 @@ function memberResult(index: ApiIndex, query: string, via: string, key: string):
   // The index keeps guides as slugs; the result carries them once, as URLs.
   const { guides = [], ...decl } = index.decls[key]!;
   return { kind: "member", query, key, via, decl, notes: notesFor(index, decl), guides: guides.map(guideUrl) };
+}
+
+function typeResult(index: ApiIndex, query: string, name: string): LookupResult {
+  const info = index.types[name]!;
+  return { kind: "type", query, name, info, notes: notesFor(index, info) };
 }
 
 /** The member's declaration key on an interface (inherited members included), or undefined. */
@@ -76,13 +81,13 @@ export function lookup(index: ApiIndex, query: string): LookupResult {
 
   const global = own<string>(index.globals, head);
   if (global !== undefined) {
-    if (parts.length === 1) return { kind: "type", query: q, name: global, info: index.types[global]! };
+    if (parts.length === 1) return typeResult(index, q, global);
     return walk(index, q, global, parts.slice(1));
   }
 
   const typeName = findKey(index.types, head);
   if (typeName !== undefined) {
-    if (parts.length === 1) return { kind: "type", query: q, name: typeName, info: index.types[typeName]! };
+    if (parts.length === 1) return typeResult(index, q, typeName);
     return walk(index, q, typeName, parts.slice(1));
   }
 

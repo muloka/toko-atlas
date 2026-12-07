@@ -79,3 +79,15 @@ test("a member result carries its guides as full URLs, for --json", () => {
   const none = lookup(index, "figma.createRectangle");
   assert.deepEqual(none.kind === "member" && none.guides, []);
 });
+
+const composed = { note: "notes/variables-and-tokens.md", entry: "a-composed-colours-opacity-applies-only-when-its-colour-is-fully-opaque" };
+
+test("a type result carries its linked entries", () => {
+  const idx = structuredClone(loadIndex());
+  idx.types.VariableComposedColor!.notes = [composed];
+  const r = lookup(idx, "VariableComposedColor");
+  assert.equal(r.kind, "type");
+  assert.deepEqual(r.kind === "type" && r.notes.map((n) => n.entry), [composed.entry]);
+  const p = lookup(idx, "PaintStyle");
+  assert.deepEqual(p.kind === "type" && p.notes, []);
+});
