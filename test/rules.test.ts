@@ -25,8 +25,8 @@ const filler = (n: number) => "foo();\n".repeat(n);
 
 // Loading
 
-test("loads the 18 rules of the pinned rule file", () => {
-  assert.equal(rules.length, 18);
+test("loads the 21 rules of the pinned rule file", () => {
+  assert.equal(rules.length, 21);
   assert.ok(rules.every((r) => r.regex.flags.includes("g")));
   assert.ok(rules.find((r) => r.id === "import-loader-scanner")!.regex.flags.includes("m"));
 });

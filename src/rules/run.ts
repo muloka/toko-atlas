@@ -1,5 +1,5 @@
 // Runs field-notes rules on one chunk, as rules/README.md "Matching" and "Guard kinds" specify,
-// following _lint_code_chunk, _guard_skips and _single_guard_skips in field-notes v5.8.0 scripts/lint_plugin.py.
+// following _lint_code_chunk, _guard_skips and _single_guard_skips in field-notes v5.9.0 scripts/lint_plugin.py.
 import { scanText } from "../lexer.ts";
 import type { Chunk, Finding, Role, Scan } from "../types.ts";
 import type { CompiledGuard, CompiledRule, RuleRole, RunContext } from "./types.ts";

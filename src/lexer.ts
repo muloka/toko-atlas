@@ -1,4 +1,4 @@
-// A port of strip_js_comments in field-notes v5.8.0 scripts/lint_plugin.py (unchanged since v5.1.1), line for line.
+// A port of strip_js_comments in field-notes v5.9.0 scripts/lint_plugin.py (unchanged since v5.1.1), line for line.
 // Like Python, it walks the code by code point.
 import type { Scan } from "./types.ts";
 

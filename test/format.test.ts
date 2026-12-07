@@ -14,11 +14,13 @@ test("notesFor gives a member's linked field-notes entries", () => {
   const index = loadIndex();
   const titles = notesFor(index, index.decls["SceneNodeMixin.setBoundVariable"]!).map((n) => n.title);
   assert.deepEqual(titles, [
+    'Passing an id instead of the variable or collection throws under `documentAccess: "dynamic-page"`',
     "Paint variable bindings cannot use `node.setBoundVariable('fills', variable)`",
     "`node.boundVariables` returns a single alias for some fields and an array for others",
     "Binding `cornerRadius` binds the four corners, and `setBoundVariable('cornerRadius', null)` doesn't unbind them",
     "`setBoundVariable(field, null)` doesn't clear a text binding that covers only part of the text",
     "`strokes = []` drops the variable bindings on the stroke weights",
+    "A FLOAT variable bound to `opacity` is read as a percentage",
   ]);
 });
 
@@ -26,7 +28,7 @@ test("formatSearch puts warnings and notes under each result, and says when noth
   const lines = formatSearch("q", describeHits(loadIndex(), [{ key: "SceneNodeMixin.setBoundVariable", score: 1 }])).split("\n");
   assert.ok(lines[0]!.startsWith("SceneNodeMixin.setBoundVariable  Binds the provided `field`"), lines[0]);
   assert.ok(lines[1]!.startsWith("  ! field-notes rule paint-bound-variable"), lines[1]);
-  assert.ok(lines[3]!.startsWith("  - field notes: Paint variable bindings"), lines[3]);
+  assert.ok(lines[3]!.startsWith("  - field notes: Passing an id instead of the variable or collection"), lines[3]);
   assert.equal(formatSearch("zzqxv", []), 'No API members match "zzqxv".');
 });
 
