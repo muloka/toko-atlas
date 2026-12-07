@@ -74,6 +74,8 @@ test("a member result carries its guides as full URLs, for --json", () => {
   const r = lookup(index, "TextNode.setRangeFontName");
   assert.equal(r.kind, "member");
   assert.deepEqual(r.kind === "member" && r.guides, ["https://developers.figma.com/docs/plugins/working-with-text"]);
+  // One guides field, with URLs: the decl's slugs stay in the index.
+  assert.equal(r.kind === "member" && r.decl.guides, undefined);
   const none = lookup(index, "figma.createRectangle");
   assert.deepEqual(none.kind === "member" && none.guides, []);
 });

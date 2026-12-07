@@ -126,6 +126,18 @@ test("search shows warnings, and --json gives summaries and warnings", () => {
   assert.equal(none.stdout, 'No API members match "zzqxv".\n');
 });
 
+test("lookup --json gives guide URLs once, not slugs on the decl", () => {
+  const [r] = JSON.parse(run(["lookup", "--json", "TextNode.setRangeFontName"]).stdout);
+  assert.deepEqual(r.guides, ["https://developers.figma.com/docs/plugins/working-with-text"]);
+  assert.equal(r.decl.guides, undefined);
+});
+
+test("search --json gives guide URLs on every hit", () => {
+  const hits = JSON.parse(run(["search", "--json", "bind", "a", "variable", "to", "a", "fill", "color"]).stdout);
+  assert.ok(hits.every((h: any) => Array.isArray(h.guides)));
+  assert.ok(hits.some((h: any) => h.guides.includes("https://developers.figma.com/docs/plugins/working-with-variables")));
+});
+
 test("usage errors exit 2", () => {
   assert.equal(run([]).status, 2);
   assert.equal(run(["frobnicate"]).status, 2);

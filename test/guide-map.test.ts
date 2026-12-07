@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { GUIDE_MAP, MAX_GUIDES, guideSlugsInDoc, guideUrl, resolveGuides } from "../src/guide-map.ts";
+import { GUIDE_MAP, GUIDE_SKIP, MAX_GUIDES, guideSlugsInDoc, guideUrl, resolveGuides } from "../src/guide-map.ts";
 import { loadIndex } from "../src/index/load.ts";
 
 const empty = { doc: "", signatures: [] };
@@ -42,4 +42,27 @@ test("every GUIDE_MAP pattern is a declaration or a declaring type in the index"
     assert.ok(patterns.length > 0, slug);
     for (const p of patterns) assert.ok(Object.hasOwn(decls, p) || owners.has(p), `${slug}: ${p}`);
   }
+});
+
+test("resolveGuides drops GUIDE_SKIP's links: figma.on's doc links guides for two niche events only", () => {
+  const link = (g: string) => `https://developers.figma.com/docs/plugins/${g}`;
+  const doc = `[a](${link("textreview-plugins")}) [b](${link("creating-ui#triggering-drop-events-from-the-ui")})`;
+  assert.deepEqual(resolveGuides("PluginAPI.on", { doc, signatures: [] }), []);
+  assert.deepEqual(resolveGuides("PluginAPI.once", { doc, signatures: [] }), ["textreview-plugins", "creating-ui"]);
+});
+
+test("every GUIDE_SKIP key is a declaration in the index", () => {
+  const decls = loadIndex().decls;
+  for (const key of Object.keys(GUIDE_SKIP)) assert.ok(Object.hasOwn(decls, key), key);
+});
+
+test("GUIDE_MAP covers the reviewed gaps", () => {
+  const has = (key: string, slug: string) => assert.ok(resolveGuides(key, empty).includes(slug), `${key}: ${slug}`);
+  has("InstanceNode.setProperties", "working-with-component-properties");
+  has("InstanceNode.componentProperties", "working-with-component-properties");
+  has("DocumentNode.findAllWithCriteria", "accessing-document");
+  has("DocumentNode.findWidgetNodesByWidgetId", "accessing-document");
+  has("Image.getBytesAsync", "working-with-images");
+  has("ExtendedVariableCollection.variableOverrides", "working-with-variables");
+  has("ExplicitVariableModesMixin.setExplicitVariableModeForCollection", "working-with-variables");
 });

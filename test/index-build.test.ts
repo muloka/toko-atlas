@@ -107,6 +107,7 @@ test("decls carry guides from typings links and from GUIDE_MAP", () => {
   assert.ok(decls["PluginAPI.loadAllPagesAsync"]!.guides?.includes("accessing-document"));
   assert.ok(decls["BaseNonResizableTextMixin.setRangeFontName"]!.guides?.includes("working-with-text"));
   assert.equal(decls["PluginAPI.createRectangle"]!.guides, undefined);
+  assert.equal(decls["PluginAPI.on"]!.guides, undefined);
 });
 
 test("no decl has more than 3 guides", () => {

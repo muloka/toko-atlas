@@ -67,4 +67,6 @@ test("formatSearch prints a guide once per answer, under the first result that l
   assert.ok(hits.every((h) => h.guides.includes(url))); // JSON keeps the full list on every hit
   const text = formatSearch("q", hits);
   assert.equal(text.split(`- guide: ${url}`).length - 1, 1, text);
+  // Under the first result: before the second result's own line (its name also appears in the first one's warning).
+  assert.ok(text.indexOf(`- guide: ${url}`) < text.indexOf("\nVariablesAPI.setBoundVariableForPaint  "), text);
 });

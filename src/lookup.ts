@@ -18,8 +18,9 @@ function findKey<T>(record: Record<string, T>, name: string): string | undefined
 }
 
 function memberResult(index: ApiIndex, query: string, via: string, key: string): LookupResult {
-  const decl = index.decls[key]!;
-  return { kind: "member", query, key, via, decl, notes: notesFor(index, decl), guides: (decl.guides ?? []).map(guideUrl) };
+  // The index keeps guides as slugs; the result carries them once, as URLs.
+  const { guides = [], ...decl } = index.decls[key]!;
+  return { kind: "member", query, key, via, decl, notes: notesFor(index, decl), guides: guides.map(guideUrl) };
 }
 
 /** The member's declaration key on an interface (inherited members included), or undefined. */
