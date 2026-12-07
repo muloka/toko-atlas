@@ -1,5 +1,4 @@
 // The text the command line prints and the MCP tools return: one format for both.
-import { guideUrl } from "./guide-map.ts";
 import type { ApiIndex, NoteEntry } from "./index/types.ts";
 import type { LookupResult } from "./lookup.ts";
 import { noteUrl } from "./notes.ts";
@@ -39,7 +38,7 @@ export function formatLookup(r: LookupResult, index: ApiIndex): string {
       }
       if (r.decl.deprecated) lines.push(r.decl.replacement ? `  Deprecated: use ${r.decl.replacement} instead.` : "  Deprecated.");
       lines.push(r.decl.doc ? indent(r.decl.doc) : "  (no doc)");
-      const guides = r.decl.guides?.length ? ["  Guides:", ...r.decl.guides.map((g) => `  - ${guideUrl(g)}`)] : [];
+      const guides = r.guides.length ? ["  Guides:", ...r.guides.map((u) => `  - ${u}`)] : [];
       return [...lines, ...guides, ...formatNotes(r.notes)].join("\n");
     }
     case "type": {

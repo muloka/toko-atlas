@@ -68,3 +68,12 @@ test("a chain through a member with no plain type falls back to the last name", 
     assert.ok(r.kind === "candidates" && r.keys.includes("MinimalFillsMixin.fills"), q);
   }
 });
+
+test("a member result carries its guides as full URLs, for --json", () => {
+  const index = loadIndex();
+  const r = lookup(index, "TextNode.setRangeFontName");
+  assert.equal(r.kind, "member");
+  assert.deepEqual(r.kind === "member" && r.guides, ["https://developers.figma.com/docs/plugins/working-with-text"]);
+  const none = lookup(index, "figma.createRectangle");
+  assert.deepEqual(none.kind === "member" && none.guides, []);
+});
