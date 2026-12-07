@@ -101,6 +101,18 @@ test("search joins its words into one question", () => {
   assert.ok(r.stdout.split("\n")[0]!.startsWith("PluginAPI.loadFontAsync"), r.stdout);
 });
 
+test("search shows warnings, and --json gives summaries and warnings", () => {
+  assert.match(
+    run(["search", "bind", "a", "variable", "to", "a", "fill", "color"]).stdout,
+    /^  ! field-notes rule paint-bound-variable is about this API/m,
+  );
+  const hits = JSON.parse(run(["search", "--json", "load", "a", "font"]).stdout);
+  assert.ok(hits.every((h: any) => typeof h.summary === "string" && Array.isArray(h.warnings) && Array.isArray(h.notes)));
+  const none = run(["search", "zzqxv"]);
+  assert.equal(none.status, 0);
+  assert.equal(none.stdout, 'No API members match "zzqxv".\n');
+});
+
 test("usage errors exit 2", () => {
   assert.equal(run([]).status, 2);
   assert.equal(run(["frobnicate"]).status, 2);

@@ -2,6 +2,7 @@
 import type { ApiIndex, NoteEntry } from "./index/types.ts";
 import type { LookupResult } from "./lookup.ts";
 import { noteUrl } from "./notes.ts";
+import type { SearchResult } from "./search.ts";
 import type { Finding, Skipped } from "./types.ts";
 
 const indent = (text: string, by = "  ") => text.replace(/^/gm, by);
@@ -56,4 +57,17 @@ export function formatLookup(r: LookupResult, index: ApiIndex): string {
         ? `${r.query}: not in ${typings}: ${r.missingOn} has no member \`${r.member}\`.`
         : `${r.query}: nothing found in ${typings}.`;
   }
+}
+
+export function formatSearch(question: string, results: SearchResult[]): string {
+  if (!results.length) return `No API members match "${question}".`;
+  return results
+    .map((r) =>
+      [
+        r.summary ? `${r.key}  ${r.summary}` : r.key,
+        ...r.warnings.map((w) => `  ! ${w}`),
+        ...r.notes.map((n) => `  - field notes: ${n.title}: ${n.url}`),
+      ].join("\n"),
+    )
+    .join("\n");
 }

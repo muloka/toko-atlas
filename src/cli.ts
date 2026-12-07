@@ -3,10 +3,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { check } from "./check.ts";
-import { formatFinding, formatLookup, formatSkipped } from "./format.ts";
+import { formatFinding, formatLookup, formatSearch, formatSkipped } from "./format.ts";
 import { loadIndex } from "./index/load.ts";
 import { lookup } from "./lookup.ts";
-import { search } from "./search.ts";
+import { describeHits, search } from "./search.ts";
 import { checkLogEntry, logUsage, lookupLogEntries, searchLogEntry } from "./usage-log.ts";
 
 const USAGE = `Usage:
@@ -62,16 +62,11 @@ function main(argv: string[]): number {
     case "search": {
       const question = args.join(" ").trim();
       if (!question) throw new UsageError("search needs a question, such as: search bind a variable to a fill");
+      const index = loadIndex();
       const hits = search(question);
-      logUsage("cli", [searchLogEntry(question, hits, loadIndex().meta.typings)]);
-      if (values.json) out(JSON.stringify(hits, null, 2));
-      else {
-        const index = loadIndex();
-        for (const h of hits) {
-          const doc = index.decls[h.key]!.doc.split("\n")[0]!;
-          out(doc ? `${h.key}  ${doc.length > 100 ? doc.slice(0, 99) + "…" : doc}` : h.key);
-        }
-      }
+      logUsage("cli", [searchLogEntry(question, hits, index.meta.typings)]);
+      const results = describeHits(index, hits);
+      out(values.json ? JSON.stringify(results, null, 2) : formatSearch(question, results));
       return 0;
     }
     case "check": {

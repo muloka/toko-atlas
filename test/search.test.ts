@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import MiniSearch from "minisearch";
 import { loadIndex } from "../src/index/load.ts";
-import { search } from "../src/search.ts";
+import { describeHits, search, summaryLine } from "../src/search.ts";
 import { SEARCH_OPTIONS, searchRecords, type SearchRecord } from "../src/search-options.ts";
 
 // Question → acceptable answers, copied from spikes/00-index-prototype/search-eval.mjs.
@@ -55,4 +55,39 @@ test("search drops deprecated members and honours the limit", () => {
   const hits = search("get node by id", 10);
   assert.equal(hits.length, 10);
   assert.ok(!hits.some((h) => loadIndex().decls[h.key]!.deprecated), hits.map((h) => h.key).join(", "));
+});
+
+// Summaries and warnings on results (#6, parts 1 and 2).
+
+const index = loadIndex();
+const one = (key: string) => describeHits(index, [{ key, score: 1 }])[0]!;
+
+test("a trap's warnings: the field-notes rule, and the overload that throws", () => {
+  const r = one("SceneNodeMixin.setBoundVariable");
+  assert.deepEqual(r.warnings, [
+    "field-notes rule paint-bound-variable is about this API; its fix uses VariablesAPI.setBoundVariableForPaint",
+    "an overload throws under dynamic-page: setBoundVariable( field: VariableBindableNodeField | VariableBindableTextField, variableId: string | null, ): void",
+  ]);
+  assert.deepEqual(r.notes, [
+    {
+      title: "Paint variable bindings cannot use node.setBoundVariable('fills', variable)",
+      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.2.0/notes/variables-and-tokens.md#paint-variable-bindings-cannot-use-nodesetboundvariablefills-variable",
+    },
+  ]);
+});
+
+test("other warnings: a sync read with an async fix, and needs loadAllPagesAsync", () => {
+  assert.equal(
+    one("InstanceNode.mainComponent").warnings[0],
+    "field-notes rule sync-main-component-read is about this API; its fix uses InstanceNode.getMainComponentAsync",
+  );
+  assert.ok(one("DocumentNode.findAll").warnings.includes("needs await figma.loadAllPagesAsync() first under dynamic-page"));
+  assert.deepEqual(one("PluginAPI.loadFontAsync").warnings, []);
+});
+
+test("the summary skips Note: and @tag lines, falls back to the signature, and is at most 100 characters", () => {
+  const slide = summaryLine(index.decls["PluginAPI.createSlide"]!);
+  assert.ok(slide.startsWith("By default, the slide gets appended"), slide);
+  assert.ok(slide.length <= 100 && slide.endsWith("…"));
+  assert.equal(summaryLine(index.decls["VersionHistoryResult.id"]!), "id: string");
 });
