@@ -53,6 +53,8 @@ VariablesAPI.setBoundVariableForPaint  Helper function to bind a variable to a {
 …
 ```
 
+Each field-notes entry has an APIs line that lists the members and types it's about, and Atlas links the entry to exactly those. An inherited member is stored where the typings declare it, so the entry shows for every type that has the member, labelled with the type it was written for: `lookup FrameNode.remove` shows `(ComponentNode, ComponentSetNode) A deleted component still resolves by id, …`. `lookup` shows a type's entries too, such as `VariableComposedColor`'s. An entry without an APIs line falls back to the members its code spans name.
+
 - [Vision and prototype results](docs/2026-12-05-vision.md)
 - [Spike 00: index and search prototype](spikes/00-index-prototype/)
 - [Spec: files and roles](spec/files-and-roles.md), meaning which code `atlas_check` checks and as what

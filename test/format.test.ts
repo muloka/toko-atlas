@@ -16,7 +16,6 @@ test("notesFor gives a member's linked field-notes entries", () => {
   assert.deepEqual(titles, [
     'Passing an id instead of the variable or collection throws under `documentAccess: "dynamic-page"`',
     "Paint variable bindings cannot use `node.setBoundVariable('fills', variable)`",
-    "`node.boundVariables` returns a single alias for some fields and an array for others",
     "Binding `cornerRadius` binds the four corners, and `setBoundVariable('cornerRadius', null)` doesn't unbind them",
     "`setBoundVariable(field, null)` doesn't clear a text binding that covers only part of the text",
     "`strokes = []` drops the variable bindings on the stroke weights",

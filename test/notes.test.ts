@@ -77,9 +77,32 @@ test("every rule's note#entry is a parsed entry anchor", () => {
   for (const r of rules) assert.ok(anchors.has(`${r.note}#${r.entry}`), `${r.note}#${r.entry}`);
 });
 
-test("93 entries across 14 note files (field-notes v5.9.0)", () => {
+test("93 entries across 14 note files (field-notes v5.10.0)", () => {
   assert.equal(index.notes.length, 93);
   assert.equal(new Set(index.notes.map((e) => e.note)).size, 14);
+});
+
+// Links from the pinned notes' APIs lines (#6 part 4). Code-span matching would fail each of these.
+
+const refsOf = (key: string) => index.decls[key]!.notes ?? [];
+
+test("every pinned entry has an APIs line", () => {
+  assert.deepEqual(index.notes.filter((e) => e.apis === undefined).map((e) => e.entry), []);
+});
+
+test("the deleted-component entry links what it's about, labelled, and nothing it only mentions", () => {
+  const anchor = "a-deleted-component-still-resolves-by-id-with-parent-null-and-removed-false";
+  const ref = (key: string) => refsOf(key).find((n) => n.entry === anchor);
+  assert.ok(ref("ComponentNode.createInstance"));
+  assert.ok(ref("ChildrenMixin.appendChild")?.on?.includes("ComponentNode"), JSON.stringify(ref("ChildrenMixin.appendChild")));
+  assert.equal(ref("BuzzAPI.createInstance"), undefined);
+  assert.equal(ref("TableCellNode.parent"), undefined);
+});
+
+test("TimerAPI.start no longer carries the font-segments entry, nor fontName the postMessage one", () => {
+  assert.ok(!refsOf("TimerAPI.start").some((n) => n.entry.startsWith("each-segment-from-getstyledtextsegmentsfontname")));
+  const postMessage = "figmauipostmessage-sends-map-set-and-date-as--and-throws-on-functions-and-figmamixed";
+  assert.ok(!refsOf("BaseNonResizableTextMixin.fontName").some((n) => n.entry === postMessage));
 });
 
 test("the paint-bound-variable entry links both setBoundVariable APIs", () => {

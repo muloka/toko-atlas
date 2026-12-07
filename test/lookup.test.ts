@@ -91,3 +91,9 @@ test("a type result carries its linked entries", () => {
   const p = lookup(idx, "PaintStyle");
   assert.deepEqual(p.kind === "type" && p.notes, []);
 });
+
+test("lookup VariableComposedColor shows the composed-colour entry (field-notes v5.10.0)", () => {
+  const r = lookup(index, "VariableComposedColor");
+  assert.equal(r.kind, "type");
+  assert.ok(r.kind === "type" && r.notes.some((n) => n.entry === composed.entry), JSON.stringify(r.kind === "type" && r.notes));
+});
