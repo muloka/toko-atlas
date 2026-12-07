@@ -145,6 +145,7 @@ test("with TOKO_ATLAS_LOG, search logs the question and its results", () => {
   const [entry, ...rest] = logLines(file);
   assert.deepEqual(rest, []);
   assert.equal(entry.command, "search");
+  assert.equal(entry.via, "cli");
   assert.equal(entry.question, "load a font");
   assert.equal(entry.results[0], "PluginAPI.loadFontAsync");
   assert.equal(entry.results.length, 5);
@@ -155,6 +156,7 @@ test("with TOKO_ATLAS_LOG, search logs the question and its results", () => {
 test("with TOKO_ATLAS_LOG, lookup logs one line per name, with what it found", () => {
   const file = logFile();
   run(["lookup", "figma.loadFontAsync()", "figma.variables.getVariableByName", "node.setBoundVariable"], undefined, { TOKO_ATLAS_LOG: file });
+  assert.ok(logLines(file).every((e) => e.via === "cli"));
   assert.deepEqual(
     logLines(file).map(({ command, query, result, key, keys, missingOn }) => ({ command, query, result, key, keys, missingOn })),
     [
@@ -170,6 +172,7 @@ test("with TOKO_ATLAS_LOG, check logs finding ids and lines, never the code", ()
   const code = "const secretMarker = 1;\nfigma.getNodeById('1:2');";
   run(["check"], code, { TOKO_ATLAS_LOG: file });
   const [entry] = logLines(file);
+  assert.equal(entry.via, "cli");
   assert.deepEqual(
     { command: entry.command, input: entry.input, checked: entry.checked, skipped: entry.skipped, findings: entry.findings },
     { command: "check", input: "code", checked: 1, skipped: 0, findings: [{ id: "sync-get-node-by-id", line: 2 }] },

@@ -1,5 +1,6 @@
 // atlas_lookup: what the typings say about a name. Resolution follows spikes/00-index-prototype/lookup.mjs.
 import { own, type ApiIndex, type Decl, type NoteEntry, type TypeInfo } from "./index/types.ts";
+import { notesFor } from "./notes.ts";
 
 export type LookupResult =
   | { kind: "member"; query: string; key: string; via: string; decl: Decl; notes: NoteEntry[] }
@@ -17,8 +18,7 @@ function findKey<T>(record: Record<string, T>, name: string): string | undefined
 
 function memberResult(index: ApiIndex, query: string, via: string, key: string): LookupResult {
   const decl = index.decls[key]!;
-  const notes = (decl.notes ?? []).flatMap((ref) => index.notes.filter((n) => n.note === ref.note && n.entry === ref.entry));
-  return { kind: "member", query, key, via, decl, notes };
+  return { kind: "member", query, key, via, decl, notes: notesFor(index, decl) };
 }
 
 /** The member's declaration key on an interface (inherited members included), or undefined. */

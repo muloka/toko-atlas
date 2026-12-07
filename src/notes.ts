@@ -1,6 +1,7 @@
 // Field-notes entries (### headings in notes/*.md) and the APIs they mention.
+import { readConfig } from "./config.ts";
 import { resolveChain } from "./index/resolve.ts";
-import type { ApiIndex, NoteEntry } from "./index/types.ts";
+import type { ApiIndex, Decl, NoteEntry } from "./index/types.ts";
 
 /**
  * GitHub's heading anchor, as field-notes' github_slug computes it: lowercase, keep letters, digits, _, - and spaces,
@@ -101,4 +102,15 @@ export function apiRefsInEntry(body: string, index: ApiIndex): string[] {
     if (keys.length <= MAX_OWNERS) for (const k of keys) refs.add(k);
   }
   return [...refs];
+}
+
+/** The field-notes entries a declaration links to. */
+export function notesFor(index: ApiIndex, decl: Decl): NoteEntry[] {
+  return (decl.notes ?? []).flatMap((ref) => index.notes.filter((n) => n.note === ref.note && n.entry === ref.entry));
+}
+
+/** An entry's link, at the pinned field-notes release. */
+export function noteUrl(note: string, entry: string): string {
+  const { repo, tag } = readConfig().fieldNotes;
+  return `${repo}/blob/${tag}/${note}#${entry}`;
 }

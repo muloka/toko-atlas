@@ -1,0 +1,59 @@
+// The text the command line prints and the MCP tools return: one format for both.
+import type { ApiIndex, NoteEntry } from "./index/types.ts";
+import type { LookupResult } from "./lookup.ts";
+import { noteUrl } from "./notes.ts";
+import type { Finding, Skipped } from "./types.ts";
+
+const indent = (text: string, by = "  ") => text.replace(/^/gm, by);
+
+export function formatFinding(f: Finding): string {
+  const see = f.note && f.entry ? ` (see ${noteUrl(f.note, f.entry)})` : "";
+  return `${f.path}:${f.line}: [${f.rule}] ${f.message}${see}`;
+}
+
+export function formatSkipped(s: Skipped): string {
+  return `skipped: ${s.path} (${s.reason})`;
+}
+
+function formatNotes(notes: NoteEntry[]): string[] {
+  if (!notes.length) return [];
+  return ["  Field notes:", ...notes.map((n) => `  - ${n.title.replaceAll("`", "")}: ${noteUrl(n.note, n.entry)}`)];
+}
+
+export function formatLookup(r: LookupResult, index: ApiIndex): string {
+  const typings = `@figma/plugin-typings ${index.meta.typings}`;
+  switch (r.kind) {
+    case "member": {
+      const owner = r.key.split(".")[0]!;
+      const where = r.via !== owner ? `  (on ${r.via}, declared in ${owner})` : "";
+      const throws = "throws under dynamic-page";
+      const flags = [r.decl.kind, r.decl.readonly && "readonly", r.decl.deprecated && "deprecated", r.decl.throwsUnderDynamicPage && throws]
+        .filter(Boolean)
+        .join(", ");
+      const lines = [`${r.key}  [${flags}]${where}`];
+      for (const s of r.decl.signatures) {
+        const note = s.deprecated && !r.decl.deprecated ? `   (deprecated overload${s.throwsUnderDynamicPage ? `; ${throws}` : ""})` : "";
+        lines.push(`  ${s.text}${note}`);
+      }
+      if (r.decl.deprecated) lines.push(r.decl.replacement ? `  Deprecated: use ${r.decl.replacement} instead.` : "  Deprecated.");
+      lines.push(r.decl.doc ? indent(r.decl.doc) : "  (no doc)");
+      return [...lines, ...formatNotes(r.notes)].join("\n");
+    }
+    case "type": {
+      const info = r.info;
+      if (info.kind === "type") return `${r.name} = ${info.definition ?? "?"}\n${indent(info.doc || "(no doc)")}`;
+      const own = Object.values(info.members).filter((o) => o === r.name).length;
+      const ext = info.extends.length ? `, extends ${info.extends.join(", ")}` : "";
+      return `${r.name}  [interface, ${Object.keys(info.members).length} members, ${own} own${ext}]\n${indent(info.doc || "(no doc)")}`;
+    }
+    case "candidates": {
+      const shown = r.keys.slice(0, 20).map((k) => `  ${k}${index.decls[k]!.deprecated ? "  [deprecated]" : ""}`);
+      const more = r.keys.length > 20 ? [`  … ${r.keys.length - 20} more`] : [];
+      return [`${r.query}: ${r.keys.length} declarations`, ...shown, ...more].join("\n");
+    }
+    case "missing":
+      return r.missingOn
+        ? `${r.query}: not in ${typings}: ${r.missingOn} has no member \`${r.member}\`.`
+        : `${r.query}: nothing found in ${typings}.`;
+  }
+}
