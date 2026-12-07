@@ -1,4 +1,5 @@
 // The text the command line prints and the MCP tools return: one format for both.
+import { guideUrl } from "./guide-map.ts";
 import type { ApiIndex, NoteEntry } from "./index/types.ts";
 import type { LookupResult } from "./lookup.ts";
 import { noteUrl } from "./notes.ts";
@@ -38,7 +39,8 @@ export function formatLookup(r: LookupResult, index: ApiIndex): string {
       }
       if (r.decl.deprecated) lines.push(r.decl.replacement ? `  Deprecated: use ${r.decl.replacement} instead.` : "  Deprecated.");
       lines.push(r.decl.doc ? indent(r.decl.doc) : "  (no doc)");
-      return [...lines, ...formatNotes(r.notes)].join("\n");
+      const guides = r.decl.guides?.length ? ["  Guides:", ...r.decl.guides.map((g) => `  - ${guideUrl(g)}`)] : [];
+      return [...lines, ...guides, ...formatNotes(r.notes)].join("\n");
     }
     case "type": {
       const info = r.info;
@@ -61,16 +63,19 @@ export function formatLookup(r: LookupResult, index: ApiIndex): string {
 
 export function formatSearch(question: string, results: SearchResult[]): string {
   if (!results.length) return `No API members match "${question}".`;
-  // An entry linked from several results prints once, under the first: every line costs the agent context.
+  // An entry or guide linked from several results prints once, under the first: every line costs the agent context.
   const shown = new Set<string>();
   return results
     .map((r) => {
       const notes = r.notes.filter((n) => !shown.has(n.url));
       for (const n of notes) shown.add(n.url);
+      const guides = r.guides.filter((u) => !shown.has(u));
+      for (const u of guides) shown.add(u);
       return [
         r.summary ? `${r.key}  ${r.summary}` : r.key,
         ...r.warnings.map((w) => `  ! ${w}`),
         ...notes.map((n) => `  - field notes: ${n.title}: ${n.url}`),
+        ...guides.map((u) => `  - guide: ${u}`),
       ].join("\n");
     })
     .join("\n");

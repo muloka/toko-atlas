@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatSearch, formatSkipped } from "../src/format.ts";
+import { formatLookup, formatSearch, formatSkipped } from "../src/format.ts";
 import { loadIndex } from "../src/index/load.ts";
+import { lookup } from "../src/lookup.ts";
 import { notesFor } from "../src/notes.ts";
 import { describeHits } from "../src/search.ts";
 
@@ -35,4 +36,35 @@ test("formatSearch prints a field-notes entry once per answer, under the first r
   assert.equal(text.split(paintNote).length - 1, 1, text);
   // setBoundVariableForPaint's other entry, not linked from the first result, still shows.
   assert.match(text, /field notes: node\.boundVariables returns different shapes/);
+});
+
+test("formatLookup lists guides before field notes", () => {
+  const index = loadIndex();
+  const text = formatLookup(lookup(index, "SceneNodeMixin.setBoundVariable"), index);
+  const g = text.indexOf("  Guides:\n  - https://developers.figma.com/docs/plugins/working-with-variables");
+  assert.ok(g > 0, text);
+  assert.ok(g < text.indexOf("  Field notes:"));
+});
+
+test("formatLookup prints no Guides block for a member without guides", () => {
+  const index = loadIndex();
+  assert.ok(!formatLookup(lookup(index, "PluginAPI.createRectangle"), index).includes("Guides:"));
+});
+
+test("search results carry guide URLs, printed after field notes", () => {
+  const [res] = describeHits(loadIndex(), [{ key: "SceneNodeMixin.setBoundVariable", score: 1 }]);
+  assert.deepEqual(res!.guides, ["https://developers.figma.com/docs/plugins/working-with-variables"]);
+  const lines = formatSearch("q", [res!]).split("\n");
+  assert.equal(lines.at(-1), "  - guide: https://developers.figma.com/docs/plugins/working-with-variables");
+});
+
+test("formatSearch prints a guide once per answer, under the first result that links it", () => {
+  const url = "https://developers.figma.com/docs/plugins/working-with-variables";
+  const hits = describeHits(loadIndex(), [
+    { key: "SceneNodeMixin.setBoundVariable", score: 2 },
+    { key: "VariablesAPI.setBoundVariableForPaint", score: 1 },
+  ]);
+  assert.ok(hits.every((h) => h.guides.includes(url))); // JSON keeps the full list on every hit
+  const text = formatSearch("q", hits);
+  assert.equal(text.split(`- guide: ${url}`).length - 1, 1, text);
 });

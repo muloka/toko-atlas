@@ -30,8 +30,8 @@ export function createServer(): McpServer {
     {
       description:
         `Look up Figma Plugin API names in ${typings}: signatures, docs, deprecations, which calls throw under ` +
-        '`"documentAccess": "dynamic-page"`, and field-notes entries on runtime gotchas. Use it before writing a Plugin API ' +
-        "call you aren't sure of. Names can be written as code writes them: `figma.variables.getVariableByIdAsync`, " +
+        '`"documentAccess": "dynamic-page"`, field-notes entries on runtime gotchas, and links to Figma\'s guide pages. ' +
+        "Use it before writing a Plugin API call you aren't sure of. Names can be written as code writes them: `figma.variables.getVariableByIdAsync`, " +
         "`TextNode.fontName`, `node.setBoundVariable`, `setRangeFontName`.",
       inputSchema: z.object({
         names: z.array(z.string().trim().min(1)).min(1).max(20).describe("1 to 20 API names, such as figma.loadFontAsync"),
@@ -46,7 +46,7 @@ export function createServer(): McpServer {
     {
       description:
         'Find Figma Plugin API members for a task in plain words, such as "bind a variable to a fill color". Returns up ' +
-        "to 5 candidates, with warnings from the field notes. The ranking is rough, so confirm your pick with atlas_lookup " +
+        "to 5 candidates, with warnings from the field notes and links to Figma's guide pages. The ranking is rough, so confirm your pick with atlas_lookup " +
         "before using it.",
       inputSchema: z.object({
         question: z.string().trim().min(1).describe("What you want to do, in plain words"),

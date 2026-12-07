@@ -1,5 +1,6 @@
 import MiniSearch from "minisearch";
 import { API_MAP } from "./api-map.ts";
+import { guideUrl } from "./guide-map.ts";
 import { loadSearchIndex } from "./index/load.ts";
 import type { ApiIndex, Decl } from "./index/types.ts";
 import { notesFor, noteUrl } from "./notes.ts";
@@ -18,6 +19,8 @@ export interface SearchResult extends SearchHit {
   warnings: string[];
   /** Linked field-notes entries, title without backticks. */
   notes: { title: string; url: string }[];
+  /** Guide page URLs, from the typings and GUIDE_MAP. */
+  guides: string[];
 }
 
 let engine: MiniSearch<SearchRecord> | undefined;
@@ -65,6 +68,6 @@ export function describeHits(index: ApiIndex, hits: SearchHit[]): SearchResult[]
   return hits.map((h) => {
     const decl = index.decls[h.key]!;
     const notes = notesFor(index, decl).map((n) => ({ title: n.title.replaceAll("`", ""), url: noteUrl(n.note, n.entry) }));
-    return { ...h, summary: summaryLine(decl), warnings: warningsFor(h.key, decl), notes };
+    return { ...h, summary: summaryLine(decl), warnings: warningsFor(h.key, decl), notes, guides: (decl.guides ?? []).map(guideUrl) };
   });
 }

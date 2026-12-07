@@ -25,7 +25,7 @@ From a clone, `npm install && npm run build && npm link` does the same. The buil
 
 | Command | Does | Exit code |
 |---|---|---|
-| `lookup <name>...` | What the typings say about `figma.a.b`, `Type.member`, `Type` or a member name, with linked field-notes entries | 1 if a name isn't in the typings |
+| `lookup <name>...` | What the typings say about `figma.a.b`, `Type.member`, `Type` or a member name, with linked field-notes entries and Figma guide pages | 1 if a name isn't in the typings |
 | `search <question...>` | The 5 API members that best match a plain-language question, deprecated ones left out, each with a summary and any warnings (below) | 0 |
 | `check [path...]` | field-notes' lint rules, plus Atlas's own checks (below). With no path or `-`, checks a script read from stdin | 1 if it finds anything, 2 if it couldn't check everything |
 
@@ -39,7 +39,7 @@ All three take `--json`. `check` also takes `--manifest <file>`, for paths only.
 - `[needs-load-all-pages]`: in a plugin folder whose manifest has `dynamic-page`, a call to `figma.root.findAll`, `findOne`, `findAllWithCriteria` or `findWidgetNodesByWidgetId` when no worker file calls `figma.loadAllPagesAsync()`. The typings say these need it first. A script on stdin doesn't get this one: the plugin that runs it decides whether pages are loaded, and figma-console-mcp's bridge loads them when it starts.
 - `[deprecated-api]`: any other deprecated call, such as `figma.getSlideGrid`. It still works, but has a replacement.
 
-`search` puts warnings under a result when the field notes or the typings know a trap: a field-notes rule about that API and the API its fix uses, an overload that throws under `dynamic-page`, or a call that needs `figma.loadAllPagesAsync()` first. Linked field-notes entries follow, each printed once per answer. The ranking is rough, so confirm a pick with `lookup`.
+`search` puts warnings under a result when the field notes or the typings know a trap: a field-notes rule about that API and the API its fix uses, an overload that throws under `dynamic-page`, or a call that needs `figma.loadAllPagesAsync()` first. Linked field-notes entries follow, each printed once per answer. Then links to Figma's guide pages on developers.figma.com, from the typings and from a table Atlas keeps (`src/guide-map.ts`), also once per answer. The ranking is rough, so confirm a pick with `lookup`.
 
 ```
 $ toko-atlas search bind a variable to a fill color
@@ -47,6 +47,7 @@ SceneNodeMixin.setBoundVariable  Binds the provided `field` on this node to the 
   ! field-notes rule paint-bound-variable is about this API; its fix uses VariablesAPI.setBoundVariableForPaint
   ! an overload throws under dynamic-page: setBoundVariable( field: …, variableId: string | null, ): void
   - field notes: Paint variable bindings cannot use node.setBoundVariable('fills', variable): https://github.com/…
+  - guide: https://developers.figma.com/docs/plugins/working-with-variables
 …
 VariablesAPI.setBoundVariableForPaint  Helper function to bind a variable to a {@link SolidPaint}.
 …
