@@ -40,7 +40,9 @@
     "prepublishOnly": "npm test"
   },
   "dependencies": {
-    "minisearch": "7.2.0"
+    "@modelcontextprotocol/server": "2.4.0",
+    "minisearch": "7.2.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@figma/plugin-typings": "1.143.0",

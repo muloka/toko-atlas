@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// toko-atlas lookup | search | check
+// toko-atlas lookup | search | check | mcp
 import { existsSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { check } from "./check.ts";
@@ -13,6 +13,7 @@ const USAGE = `Usage:
   toko-atlas lookup <name>...       What the typings say about figma.a.b, Type.member, Type or a member name
   toko-atlas search <question...>   API members for a plain-language question
   toko-atlas check [path...]        Check a plugin folder or files; with no path or "-", a script on stdin
+  toko-atlas mcp                    Run as an MCP server over stdio, for Claude Code, Cursor and other clients
 
 Options:
   --json              Print the results as JSON
@@ -30,7 +31,7 @@ function readStdin(): string {
   return readFileSync(0, "utf8");
 }
 
-function main(argv: string[]): number {
+async function main(argv: string[]): Promise<number | undefined> {
   let parsed;
   try {
     parsed = parseArgs({
@@ -92,6 +93,12 @@ function main(argv: string[]): number {
       }
       return result.findings.length ? 1 : 0;
     }
+    case "mcp": {
+      if (args.length || values.json) throw new UsageError("mcp takes no arguments or options");
+      const { serve } = await import("./mcp.ts");
+      serve();
+      return undefined;
+    }
     case undefined:
       throw new UsageError("no command given");
     default:
@@ -100,7 +107,7 @@ function main(argv: string[]): number {
 }
 
 try {
-  process.exitCode = main(process.argv.slice(2));
+  process.exitCode = await main(process.argv.slice(2));
 } catch (err) {
   if (!(err instanceof UsageError)) throw err;
   process.stderr.write(`toko-atlas: ${err.message}\n\n${USAGE}\n`);

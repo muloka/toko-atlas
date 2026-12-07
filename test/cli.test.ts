@@ -119,6 +119,11 @@ test("usage errors exit 2", () => {
   assert.equal(run(["lookup"]).status, 2);
   assert.equal(run(["search"]).status, 2);
   assert.equal(run(["check", "--nope"]).status, 2);
+  for (const args of [["mcp", "extra"], ["mcp", "--json"]]) {
+    const r = run(args);
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /mcp takes no arguments or options/);
+  }
   assert.equal(run(["--help"]).status, 0);
 });
 
