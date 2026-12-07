@@ -18,7 +18,12 @@ const toResult = ({ text, isError }: ToolText) => ({ content: [{ type: "text" as
 export function createServer(): McpServer {
   const { version } = JSON.parse(readFileSync(join(packageRoot(), "package.json"), "utf8")) as { version: string };
   const typings = `@figma/plugin-typings ${loadIndex().meta.typings}`;
-  const server = new McpServer({ name: "toko-atlas", version }, { capabilities: { tools: {} } });
+  // Clients that show server instructions put these in the agent's context at the start of a session.
+  const instructions =
+    `Toko Atlas checks Figma Plugin API code against ${typings} and the figma-plugin-field-notes. Before you send a ` +
+    "Plugin API script to figma_execute or any other Figma bridge, run atlas_check on it and fix every finding except " +
+    "[deprecated-api]. Use atlas_lookup to confirm a name or signature, and atlas_search to find one.";
+  const server = new McpServer({ name: "toko-atlas", version }, { capabilities: { tools: {} }, instructions });
 
   server.registerTool(
     "atlas_lookup",
@@ -58,7 +63,7 @@ export function createServer(): McpServer {
         "Check Figma Plugin API code before running it, such as a script for `figma_execute`. It finds syntax errors, " +
         `calls ${typings} doesn't have, calls that throw under \`"documentAccess": "dynamic-page"\`, and runtime ` +
         "gotchas from the field notes, such as frozen paints and mixed fonts. Pass `code`, or `path` to a plugin folder " +
-        "or files (absolute paths). Every finding except `[deprecated-api]` fails at runtime, so fix those before " +
+        "or files (absolute paths). Every finding except `[deprecated-api]` can fail at runtime, so fix those before " +
         "running. A `[deprecated-api]` call still works, but has a replacement.",
       inputSchema: z.object({
         code: z.string().optional().describe("A script, as it would be sent to figma_execute. Give this or path."),

@@ -61,13 +61,17 @@ export function formatLookup(r: LookupResult, index: ApiIndex): string {
 
 export function formatSearch(question: string, results: SearchResult[]): string {
   if (!results.length) return `No API members match "${question}".`;
+  // An entry linked from several results prints once, under the first: every line costs the agent context.
+  const shown = new Set<string>();
   return results
-    .map((r) =>
-      [
+    .map((r) => {
+      const notes = r.notes.filter((n) => !shown.has(n.url));
+      for (const n of notes) shown.add(n.url);
+      return [
         r.summary ? `${r.key}  ${r.summary}` : r.key,
         ...r.warnings.map((w) => `  ! ${w}`),
-        ...r.notes.map((n) => `  - field notes: ${n.title}: ${n.url}`),
-      ].join("\n"),
-    )
+        ...notes.map((n) => `  - field notes: ${n.title}: ${n.url}`),
+      ].join("\n");
+    })
     .join("\n");
 }

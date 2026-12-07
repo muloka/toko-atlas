@@ -80,6 +80,13 @@ test("the server says who it is", () => {
   assert.deepEqual(result(1)?.serverInfo, { name: "toko-atlas", version: pkg.version }, s.stderr);
 });
 
+test("the server tells clients to check scripts before running them", () => {
+  const instructions: string = result(1)?.instructions ?? "";
+  assert.match(instructions, /atlas_check/);
+  assert.match(instructions, /figma_execute or any other Figma bridge/);
+  assert.match(instructions, /every finding except \[deprecated-api\]/);
+});
+
 test("it lists three read-only tools with plain object schemas", () => {
   const tools: any[] = result(2)?.tools ?? [];
   assert.deepEqual(tools.map((t) => t.name).sort(), ["atlas_check", "atlas_lookup", "atlas_search"]);
@@ -92,6 +99,8 @@ test("it lists three read-only tools with plain object schemas", () => {
   assert.ok(description("atlas_lookup").includes(`@figma/plugin-typings ${loadIndex().meta.typings}`));
   assert.ok(description("atlas_check").includes("[deprecated-api]"));
   assert.ok(description("atlas_check").includes("figma_execute"));
+  // Some findings fail only sometimes, such as mixed-font-load on text with one style.
+  assert.ok(description("atlas_check").includes("can fail at runtime"));
 });
 
 test("each tool answers as the command line does", () => {

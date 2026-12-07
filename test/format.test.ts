@@ -22,3 +22,17 @@ test("formatSearch puts warnings and notes under each result, and says when noth
   assert.ok(lines[3]!.startsWith("  - field notes: Paint variable bindings"), lines[3]);
   assert.equal(formatSearch("zzqxv", []), 'No API members match "zzqxv".');
 });
+
+test("formatSearch prints a field-notes entry once per answer, under the first result that links it", () => {
+  const paintNote = "#paint-variable-bindings-cannot-use-nodesetboundvariablefills-variable";
+  const text = formatSearch(
+    "q",
+    describeHits(loadIndex(), [
+      { key: "SceneNodeMixin.setBoundVariable", score: 2 },
+      { key: "VariablesAPI.setBoundVariableForPaint", score: 1 },
+    ]),
+  );
+  assert.equal(text.split(paintNote).length - 1, 1, text);
+  // setBoundVariableForPaint's other entry, not linked from the first result, still shows.
+  assert.match(text, /field notes: node\.boundVariables returns different shapes/);
+});

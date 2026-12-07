@@ -39,7 +39,7 @@ All three take `--json`. `check` also takes `--manifest <file>`, for paths only.
 - `[needs-load-all-pages]`: in a plugin folder whose manifest has `dynamic-page`, a call to `figma.root.findAll`, `findOne`, `findAllWithCriteria` or `findWidgetNodesByWidgetId` when no worker file calls `figma.loadAllPagesAsync()`. The typings say these need it first. A script on stdin doesn't get this one: the plugin that runs it decides whether pages are loaded, and figma-console-mcp's bridge loads them when it starts.
 - `[deprecated-api]`: any other deprecated call, such as `figma.getSlideGrid`. It still works, but has a replacement.
 
-`search` puts warnings under a result when the field notes or the typings know a trap: a field-notes rule about that API and the API its fix uses, an overload that throws under `dynamic-page`, or a call that needs `figma.loadAllPagesAsync()` first. Linked field-notes entries follow. The ranking is rough, so confirm a pick with `lookup`.
+`search` puts warnings under a result when the field notes or the typings know a trap: a field-notes rule about that API and the API its fix uses, an overload that throws under `dynamic-page`, or a call that needs `figma.loadAllPagesAsync()` first. Linked field-notes entries follow, each printed once per answer. The ranking is rough, so confirm a pick with `lookup`.
 
 ```
 $ toko-atlas search bind a variable to a fill color
@@ -74,7 +74,7 @@ For Claude Desktop, Cursor and other clients, add it to the client's MCP configu
 - `atlas_search`: `question`, in plain words. Answers as `search` does, warnings included.
 - `atlas_check`: `code`, a script as sent to `figma_execute`, or `path`, a plugin folder or files, with an optional `manifest`. Use absolute paths: relative ones start from the server's working directory. It gives the same findings as `check`, then a closing line, since a tool result has no exit code: "No findings in …" when clean, or that the check is incomplete and why.
 
-The tools only read. Input a tool can't use comes back as an error result; findings never do.
+The server also sends instructions, which many clients show the agent when a session starts: run `atlas_check` on a script before sending it to `figma_execute` or another Figma bridge. The tools only read. Input a tool can't use comes back as an error result; findings never do.
 
 ## Logging what agents ask (optional)
 
