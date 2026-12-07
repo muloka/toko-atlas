@@ -13,7 +13,11 @@ test("formatSkipped says which file and why", () => {
 test("notesFor gives a member's linked field-notes entries", () => {
   const index = loadIndex();
   const titles = notesFor(index, index.decls["SceneNodeMixin.setBoundVariable"]!).map((n) => n.title);
-  assert.deepEqual(titles, ["Paint variable bindings cannot use `node.setBoundVariable('fills', variable)`"]);
+  assert.deepEqual(titles, [
+    "Paint variable bindings cannot use `node.setBoundVariable('fills', variable)`",
+    "Binding `cornerRadius` binds the four corners, and `setBoundVariable('cornerRadius', null)` doesn't unbind them",
+    "`setBoundVariable(field, null)` doesn't clear a text binding that covers only part of the text",
+  ]);
 });
 
 test("formatSearch puts warnings and notes under each result, and says when nothing matched", () => {
