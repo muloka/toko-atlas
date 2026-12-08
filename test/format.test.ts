@@ -17,6 +17,7 @@ test("notesFor gives a member's linked field-notes entries", () => {
     'Passing an id instead of the variable or collection throws under `documentAccess: "dynamic-page"`',
     "Paint variable bindings cannot use `node.setBoundVariable('fills', variable)`",
     "Binding `cornerRadius` binds the four corners, and `setBoundVariable('cornerRadius', null)` doesn't unbind them",
+    "Binding `strokeWeight` binds the four sides, and `setBoundVariable('strokeWeight', null)` doesn't unbind them",
     "`setBoundVariable(field, null)` doesn't clear a text binding that covers only part of the text",
     "`strokes = []` drops the variable bindings on the stroke weights",
     "A FLOAT variable bound to `opacity` is read as a percentage",

@@ -77,8 +77,8 @@ test("every rule's note#entry is a parsed entry anchor", () => {
   for (const r of rules) assert.ok(anchors.has(`${r.note}#${r.entry}`), `${r.note}#${r.entry}`);
 });
 
-test("93 entries across 14 note files (field-notes v5.10.1)", () => {
-  assert.equal(index.notes.length, 93);
+test("95 entries across 14 note files (field-notes v5.11.0)", () => {
+  assert.equal(index.notes.length, 95);
   assert.equal(new Set(index.notes.map((e) => e.note)).size, 14);
 });
 
@@ -200,8 +200,18 @@ test("entryLinks rejects a name the typings don't have, naming the entry and the
   }
 });
 
-test("figma.clientStorage itself carries its quota and sharing entries (field-notes v5.10.1)", () => {
+test("figma.clientStorage itself carries its quota and sharing entries (field-notes v5.11.0)", () => {
   const entries = refsOf("PluginAPI.clientStorage").map((n) => n.entry);
   assert.ok(entries.some((e) => e.startsWith("figmaclientstorage-has-a-5-mb-quota")), entries.join(", "));
   assert.ok(entries.includes("figmaclientstorage-is-shared-across-files-for-the-same-plugin"), entries.join(", "));
+});
+
+test("v5.11.0's two entries reach the side weights and a solid paint's opacity", () => {
+  const sides = "binding-strokeweight-binds-the-four-sides-and-setboundvariablestrokeweight-null-doesnt-unbind-them";
+  for (const side of ["strokeTopWeight", "strokeRightWeight", "strokeBottomWeight", "strokeLeftWeight"]) {
+    const entries = refsOf(`IndividualStrokesMixin.${side}`).map((n) => n.entry);
+    assert.ok(entries.includes(sides), `${side}: ${entries.join(", ")}`);
+  }
+  const entries = refsOf("SolidPaint.opacity").map((n) => n.entry);
+  assert.ok(entries.some((e) => e.startsWith("a-bound-paint-takes-its-variables-alpha")), entries.join(", "));
 });

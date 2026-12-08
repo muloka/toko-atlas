@@ -1,4 +1,4 @@
-// The rule format of field-notes rules/lint-rules.json, schemaVersion 1 (rules/README.md, v5.10.1).
+// The rule format of field-notes rules/lint-rules.json, schemaVersion 1 (rules/README.md, v5.11.0).
 import type { Role, Scan } from "../types.ts";
 
 /** A guard other than anyOf. */
