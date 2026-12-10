@@ -28,7 +28,8 @@ test("formatSearch puts warnings and notes under each result, and says when noth
   const lines = formatSearch("q", describeHits(loadIndex(), [{ key: "SceneNodeMixin.setBoundVariable", score: 1 }])).split("\n");
   assert.ok(lines[0]!.startsWith("SceneNodeMixin.setBoundVariable  Binds the provided `field`"), lines[0]);
   assert.ok(lines[1]!.startsWith("  ! field-notes rule paint-bound-variable"), lines[1]);
-  assert.ok(lines[3]!.startsWith("  - field notes: Passing an id instead of the variable or collection"), lines[3]);
+  const note = lines.find((l) => l.startsWith("  - field notes: "));
+  assert.ok(note?.startsWith("  - field notes: Passing an id instead of the variable or collection"), note);
   assert.equal(formatSearch("zzqxv", []), 'No API members match "zzqxv".');
 });
 
