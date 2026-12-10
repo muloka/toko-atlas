@@ -71,32 +71,32 @@ test("a trap's warnings: the field-notes rule, and the overload that throws", ()
   assert.deepEqual(r.notes, [
     {
       title: 'Passing an id instead of the variable or collection throws under documentAccess: "dynamic-page"',
-      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.12.0/notes/dynamic-page-and-events.md#passing-an-id-instead-of-the-variable-or-collection-throws-under-documentaccess-dynamic-page",
+      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.13.1/notes/dynamic-page-and-events.md#passing-an-id-instead-of-the-variable-or-collection-throws-under-documentaccess-dynamic-page",
     },
     {
       title: "Paint variable bindings cannot use node.setBoundVariable('fills', variable)",
-      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.12.0/notes/variables-and-tokens.md#paint-variable-bindings-cannot-use-nodesetboundvariablefills-variable",
+      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.13.1/notes/variables-and-tokens.md#paint-variable-bindings-cannot-use-nodesetboundvariablefills-variable",
     },
     {
       title: "Binding cornerRadius binds the four corners, and setBoundVariable('cornerRadius', null) doesn't unbind them",
-      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.12.0/notes/variables-and-tokens.md#binding-cornerradius-binds-the-four-corners-and-setboundvariablecornerradius-null-doesnt-unbind-them",
+      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.13.1/notes/variables-and-tokens.md#binding-cornerradius-binds-the-four-corners-and-setboundvariablecornerradius-null-doesnt-unbind-them",
     },
     {
       title: "Binding strokeWeight binds the four sides, and setBoundVariable('strokeWeight', null) doesn't unbind them",
-      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.12.0/notes/variables-and-tokens.md#binding-strokeweight-binds-the-four-sides-and-setboundvariablestrokeweight-null-doesnt-unbind-them",
+      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.13.1/notes/variables-and-tokens.md#binding-strokeweight-binds-the-four-sides-and-setboundvariablestrokeweight-null-doesnt-unbind-them",
     },
     {
       title: "setBoundVariable(field, null) doesn't clear a text binding that covers only part of the text",
-      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.12.0/notes/variables-and-tokens.md#setboundvariablefield-null-doesnt-clear-a-text-binding-that-covers-only-part-of-the-text",
+      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.13.1/notes/variables-and-tokens.md#setboundvariablefield-null-doesnt-clear-a-text-binding-that-covers-only-part-of-the-text",
       on: ["TextNode"],
     },
     {
       title: "strokes = [] drops the variable bindings on the stroke weights",
-      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.12.0/notes/variables-and-tokens.md#strokes---drops-the-variable-bindings-on-the-stroke-weights",
+      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.13.1/notes/variables-and-tokens.md#strokes---drops-the-variable-bindings-on-the-stroke-weights",
     },
     {
       title: "A FLOAT variable bound to opacity is read as a percentage",
-      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.12.0/notes/variables-and-tokens.md#a-float-variable-bound-to-opacity-is-read-as-a-percentage",
+      url: "https://github.com/muloka/figma-plugin-field-notes/blob/v5.13.1/notes/variables-and-tokens.md#a-float-variable-bound-to-opacity-is-read-as-a-percentage",
     },
   ]);
 });

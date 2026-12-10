@@ -77,8 +77,8 @@ test("every rule's note#entry is a parsed entry anchor", () => {
   for (const r of rules) assert.ok(anchors.has(`${r.note}#${r.entry}`), `${r.note}#${r.entry}`);
 });
 
-test("98 entries across 14 note files (field-notes v5.12.0)", () => {
-  assert.equal(index.notes.length, 98);
+test("104 entries across 14 note files (field-notes v5.13.1)", () => {
+  assert.equal(index.notes.length, 104);
   assert.equal(new Set(index.notes.map((e) => e.note)).size, 14);
 });
 
@@ -200,7 +200,7 @@ test("entryLinks rejects a name the typings don't have, naming the entry and the
   }
 });
 
-test("figma.clientStorage itself carries its quota and sharing entries (field-notes v5.12.0)", () => {
+test("figma.clientStorage itself carries its quota and sharing entries (field-notes v5.13.1)", () => {
   const entries = refsOf("PluginAPI.clientStorage").map((n) => n.entry);
   assert.ok(entries.some((e) => e.startsWith("figmaclientstorage-has-a-5-mb-quota")), entries.join(", "));
   assert.ok(entries.includes("figmaclientstorage-is-shared-across-files-for-the-same-plugin"), entries.join(", "));
@@ -226,4 +226,17 @@ test("v5.12.0's three entries reach setValueForMode, addMode and scopes", () => 
   has("Variable.setValueForMode", "setvalueformode-throws-for-a-mode-outside");
   has("VariableCollection.removeMode", "setvalueformode-throws-for-a-mode-outside");
   has("Variable.scopes", "assigning-scopes-that-dont-fit");
+});
+
+test("v5.13.0's six Slots entries reach the slot members they're about", () => {
+  const has = (key: string, prefix: string) => {
+    const entries = refsOf(key).map((n) => n.entry);
+    assert.ok(entries.some((e) => e.startsWith(prefix)), `${key}: ${entries.join(", ")}`);
+  };
+  has("ComponentNode.createSlot", "createslot-on-each-variant-makes-a-separate-slot-property");
+  has("BaseNodeMixin.name", "renaming-a-slot-layer-renames-its-property");
+  has("InstanceNode.removeOverrides", "an-instances-slot-content-isnt-an-override");
+  has("SlotNode.resetSlot", "resetslot-on-an-edited-slot");
+  has("SlotNode.limitViolations", "a-slot-property-has-no-defaultvalue");
+  has("ChildrenMixin.appendChild", "a-slot-put-inside-another-slot");
 });
