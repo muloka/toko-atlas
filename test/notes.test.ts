@@ -77,8 +77,8 @@ test("every rule's note#entry is a parsed entry anchor", () => {
   for (const r of rules) assert.ok(anchors.has(`${r.note}#${r.entry}`), `${r.note}#${r.entry}`);
 });
 
-test("95 entries across 14 note files (field-notes v5.11.0)", () => {
-  assert.equal(index.notes.length, 95);
+test("98 entries across 14 note files (field-notes v5.12.0)", () => {
+  assert.equal(index.notes.length, 98);
   assert.equal(new Set(index.notes.map((e) => e.note)).size, 14);
 });
 
@@ -200,7 +200,7 @@ test("entryLinks rejects a name the typings don't have, naming the entry and the
   }
 });
 
-test("figma.clientStorage itself carries its quota and sharing entries (field-notes v5.11.0)", () => {
+test("figma.clientStorage itself carries its quota and sharing entries (field-notes v5.12.0)", () => {
   const entries = refsOf("PluginAPI.clientStorage").map((n) => n.entry);
   assert.ok(entries.some((e) => e.startsWith("figmaclientstorage-has-a-5-mb-quota")), entries.join(", "));
   assert.ok(entries.includes("figmaclientstorage-is-shared-across-files-for-the-same-plugin"), entries.join(", "));
@@ -214,4 +214,16 @@ test("v5.11.0's two entries reach the side weights and a solid paint's opacity",
   }
   const entries = refsOf("SolidPaint.opacity").map((n) => n.entry);
   assert.ok(entries.some((e) => e.startsWith("a-bound-paint-takes-its-variables-alpha")), entries.join(", "));
+});
+
+test("v5.12.0's three entries reach setValueForMode, addMode and scopes", () => {
+  const has = (key: string, prefix: string) => {
+    const entries = refsOf(key).map((n) => n.entry);
+    assert.ok(entries.some((e) => e.startsWith(prefix)), `${key}: ${entries.join(", ")}`);
+  };
+  has("Variable.setValueForMode", "a-new-variable-has-a-value-in-every-mode");
+  has("VariableCollection.addMode", "a-new-variable-has-a-value-in-every-mode");
+  has("Variable.setValueForMode", "setvalueformode-throws-for-a-mode-outside");
+  has("VariableCollection.removeMode", "setvalueformode-throws-for-a-mode-outside");
+  has("Variable.scopes", "assigning-scopes-that-dont-fit");
 });
