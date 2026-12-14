@@ -1,0 +1,1192 @@
+{
+ "about": "Search questions for stage 2 (docs/2026-12-14-stage-2-search-design.md). 'right' lists the acceptable answers: an API member as Owner.member, a type by name, or a field-notes entry as note-file#entry-slug. real: questions agents asked through atlas_search or the CLI, Dec 7 to 13 2026, labelled by Claude. heldoutEntries: one question per field-notes entry (v5.20.4), written by a separate agent that saw only entry titles and API lists, phrased as the symptom before knowing the finding. heldoutApi: which-API questions by the same agent; answers as code writes them, resolved to every member with that name; questions whose answer isn't in the typings have an empty 'right' and are skipped. repoTests: the 14 questions in test/search.test.ts, copied here so the prototype can read them.",
+ "fieldNotes": "v5.20.4",
+ "typings": "1.143.0",
+ "real": [
+  {
+   "question": "a color variable value that is another color variable at an opacity (composed color)",
+   "right": [
+    "VariableComposedColor",
+    "notes/variables-and-tokens.md#a-composed-colours-opacity-applies-only-when-its-colour-is-fully-opaque"
+   ]
+  },
+  {
+   "question": "bind a paint again to the same variable keeps the colour",
+   "right": [
+    "notes/variables-and-tokens.md#binding-a-stroke-or-fill-again-to-the-same-variable-keeps-the-colour-passed-in",
+    "notes/variables-and-tokens.md#binding-a-shadows-colour-again-to-the-same-variable-keeps-the-colour-passed-in",
+    "VariablesAPI.setBoundVariableForPaint"
+   ]
+  },
+  {
+   "question": "strokeWeight setBoundVariable",
+   "right": [
+    "SceneNodeMixin.setBoundVariable",
+    "notes/variables-and-tokens.md#binding-strokeweight-binds-the-four-sides-and-setboundvariablestrokeweight-null-doesnt-unbind-them"
+   ]
+  },
+  {
+   "question": "does a remote library component have a parent, and can getNodeByIdAsync return it",
+   "right": [
+    "BaseNodeMixin.parent",
+    "PublishableMixin.remote",
+    "PluginAPI.getNodeByIdAsync"
+   ]
+  },
+  {
+   "question": "currentpagechange event under dynamic-page, does it need loadAllPagesAsync",
+   "right": [
+    "PluginAPI.loadAllPagesAsync",
+    "PluginAPI.on",
+    "notes/dynamic-page-and-events.md#figmaondocumentchange-requires-await-figmaloadallpagesasync-first"
+   ]
+  },
+  {
+   "question": "documentchange for a description edit, and descriptionMarkdown formatting",
+   "right": [
+    "notes/dynamic-page-and-events.md#documentchange-reports-annotation-writes-as-annotations-and-both-description-fields-as-description",
+    "notes/components-and-slots.md#documentationlinks-takes-at-most-one-link-and-descriptionmarkdown-escapes-a-spaced--and-flattens-2-space-nesting",
+    "PublishableMixin.descriptionMarkdown"
+   ]
+  },
+  {
+   "question": "development plugin reloads when its folder's files change on disk",
+   "right": [
+    "notes/sandbox-and-loader.md#development-plugins-re-read-manifestjson-and-their-files-on-every-run-an-open-one-restarts-only-with-hot-reload"
+   ]
+  },
+  {
+   "question": "look up a FigJam table cell's text node by id with getNodeByIdAsync",
+   "right": [
+    "TableCellNode.text",
+    "TableNode.cellAt",
+    "PluginAPI.getNodeByIdAsync"
+   ]
+  },
+  {
+   "question": "cannotApplySlotProperty",
+   "right": [
+    "notes/components-and-slots.md#a-frame-bound-to-a-slot-property-becomes-a-slot-but-the-plugins-node-object-for-it-reads-type-frame-for-the-rest-of-the-run",
+    "SceneNodeMixin.componentPropertyReferences"
+   ]
+  },
+  {
+   "question": "getInstancesAsync",
+   "right": [
+    "ComponentNode.getInstancesAsync"
+   ]
+  },
+  {
+   "question": "get all instances of a component",
+   "right": [
+    "ComponentNode.getInstancesAsync"
+   ]
+  },
+  {
+   "question": "slot property min and max children settings on component property definition",
+   "right": [
+    "notes/components-and-slots.md#a-slot-property-has-no-defaultvalue-and-its-slotsettings-limits-are-reported-on-instances-but-not-enforced",
+    "SlotSettings"
+   ]
+  },
+  {
+   "question": "check whether a page is loaded before reading its children",
+   "right": [
+    "PageNode.loadAsync",
+    "notes/dynamic-page-and-events.md#reading-children-on-a-page-the-plugin-hasnt-loaded-throws-under-documentaccess-dynamic-page-and-a-walk-from-figmarootchildren-stops-partway"
+   ]
+  }
+ ],
+ "heldoutEntries": [
+  {
+   "question": "how do I change the value of a TEXT component property on an instance",
+   "right": [
+    "notes/components-and-slots.md#instancesetproperties-requires-suffixed-keys-for-textbooleaninstance_swap-unsuffixed-keys-for-variant"
+   ]
+  },
+  {
+   "question": "componentPropertyDefinitions on every component in file",
+   "right": [
+    "notes/components-and-slots.md#componentpropertydefinitions-throws-on-variant-component-nodes-inside-a-component_set"
+   ]
+  },
+  {
+   "question": "addComponentProperty VARIANT default value",
+   "right": [
+    "notes/components-and-slots.md#addcomponentproperty-rejects-an-empty-string-default-for-variant-but-allows-it-for-text"
+   ]
+  },
+  {
+   "question": "how should I name components so combineAsVariants builds the right variant properties",
+   "right": [
+    "notes/components-and-slots.md#combineasvariants-parses--and--out-of-component-names-and-stray-commas-break-the-set"
+   ]
+  },
+  {
+   "question": "how do I add a slot to a component and fill it with content from an instance",
+   "right": [
+    "notes/components-and-slots.md#figma-slots-slotnode-createslot-lives-on-component-setproperties-cannot-edit-slot-content-and-appended-nodes-keep-their-old-coordinates"
+   ]
+  },
+  {
+   "question": "why does my instance's slot content vanish when I switch it to another variant",
+   "right": [
+    "notes/components-and-slots.md#createslot-on-each-variant-makes-a-separate-slot-property-and-switching-variants-then-empties-the-slot"
+   ]
+  },
+  {
+   "question": "how do I rename a slot property on a component",
+   "right": [
+    "notes/components-and-slots.md#renaming-a-slot-layer-renames-its-property-and-changes-the-propertys-key"
+   ]
+  },
+  {
+   "question": "removeOverrides instance slot content",
+   "right": [
+    "notes/components-and-slots.md#an-instances-slot-content-isnt-an-override-removeoverrides-keeps-it-and-an-edited-slot-stops-picking-up-the-main-slots-new-children"
+   ]
+  },
+  {
+   "question": "error looping over a slot's children right after calling resetSlot()",
+   "right": [
+    "notes/components-and-slots.md#resetslot-on-an-edited-slot-that-missed-the-main-slots-new-children-lists-the-old-inherited-child-as-a-removed-node-and-reading-its-name-throws"
+   ]
+  },
+  {
+   "question": "instance slot not syncing with main component slot",
+   "right": [
+    "notes/components-and-slots.md#editing-whats-inside-an-instances-slot-stops-it-following-variant-switches-and-the-main-components-slot"
+   ]
+  },
+  {
+   "question": "how do I change the x position of a layer inside an instance",
+   "right": [
+    "notes/components-and-slots.md#an-instance-cant-move-its-own-layers-but-it-can-move-layers-in-its-slots"
+   ]
+  },
+  {
+   "question": "slotSettings limit number of children in slot",
+   "right": [
+    "notes/components-and-slots.md#a-slot-property-has-no-defaultvalue-and-its-slotsettings-limits-are-reported-on-instances-but-not-enforced"
+   ]
+  },
+  {
+   "question": "can I nest a slot inside another slot",
+   "right": [
+    "notes/components-and-slots.md#a-slot-put-inside-another-slot-or-whose-property-was-deleted-becomes-a-plain-frame-and-a-slot-refuses-main-components"
+   ]
+  },
+  {
+   "question": "how do I turn an existing frame inside a component into a slot",
+   "right": [
+    "notes/components-and-slots.md#a-frame-bound-to-a-slot-property-becomes-a-slot-but-the-plugins-node-object-for-it-reads-type-frame-for-the-rest-of-the-run"
+   ]
+  },
+  {
+   "question": "how do I expose a text layer inside a slot as a component property",
+   "right": [
+    "notes/components-and-slots.md#a-layer-inside-a-slot-cant-be-linked-to-a-component-property-and-a-linked-text-layer-moved-into-a-slot-loses-its-link-and-its-instances-text"
+   ]
+  },
+  {
+   "question": "slot layoutMode GRID",
+   "right": [
+    "notes/components-and-slots.md#a-slot-cant-use-grid-layout-but-it-can-be-a-grid-cell-and-hold-a-grid"
+   ]
+  },
+  {
+   "question": "how do I read what's inside an instance's slot property",
+   "right": [
+    "notes/components-and-slots.md#json_rest_v1-exports-include-slot-children-and-componentproperties-gives-a-slot-property-no-value"
+   ]
+  },
+  {
+   "question": "why can't I delete some instances returned by getInstancesAsync",
+   "right": [
+    "notes/components-and-slots.md#getinstancesasync-returns-copies-outside-the-document-of-instances-in-an-edited-slot-and-remove-cant-delete-them"
+   ]
+  },
+  {
+   "question": "why does copying node.annotations onto another node throw",
+   "right": [
+    "notes/components-and-slots.md#annotations-return-both-label-and-labelmarkdown-on-read-but-reject-writing-both"
+   ]
+  },
+  {
+   "question": "how do I duplicate a variant inside a component set",
+   "right": [
+    "notes/components-and-slots.md#clone-on-a-variant-puts-the-copy-on-the-page-and-empties-its-childrens-componentpropertyreferences"
+   ]
+  },
+  {
+   "question": "set documentationLinks on a component",
+   "right": [
+    "notes/components-and-slots.md#documentationlinks-takes-at-most-one-link-and-descriptionmarkdown-escapes-a-spaced--and-flattens-2-space-nesting"
+   ]
+  },
+  {
+   "question": "how do I change which variant is the default in a component set",
+   "right": [
+    "notes/components-and-slots.md#defaultvariant-is-the-top-left-variant-by-position-not-the-first-or-last-layer"
+   ]
+  },
+  {
+   "question": "instance.mainComponent throws error",
+   "right": [
+    "notes/dynamic-page-and-events.md#sync-lookup-page-and-style-apis-throw-under-documentaccess-dynamic-page"
+   ]
+  },
+  {
+   "question": "how do I walk every node on every page of the file",
+   "right": [
+    "notes/dynamic-page-and-events.md#reading-children-on-a-page-the-plugin-hasnt-loaded-throws-under-documentaccess-dynamic-page-and-a-walk-from-figmarootchildren-stops-partway"
+   ]
+  },
+  {
+   "question": "figma.variables.createVariable arguments collection",
+   "right": [
+    "notes/dynamic-page-and-events.md#passing-an-id-instead-of-the-variable-or-collection-throws-under-documentaccess-dynamic-page"
+   ]
+  },
+  {
+   "question": "how do I check whether a stored node id still exists in the document",
+   "right": [
+    "notes/dynamic-page-and-events.md#figmagetnodebyidasync-returns-null-for-missing-malformed-and-other-file-ids-and-deleted-frames-but-not-for-deleted-components"
+   ]
+  },
+  {
+   "question": "findAll slow large file instances",
+   "right": [
+    "notes/dynamic-page-and-events.md#figmaskipinvisibleinstancechildren-defaults-to-false"
+   ]
+  },
+  {
+   "question": "how do I listen for changes the user makes to the document",
+   "right": [
+    "notes/dynamic-page-and-events.md#figmaondocumentchange-requires-await-figmaloadallpagesasync-first"
+   ]
+  },
+  {
+   "question": "how do I get notified when a variable's value changes",
+   "right": [
+    "notes/dynamic-page-and-events.md#unbound-variable-edits-fired-no-documentchange-event-within-1-s-a-node-edit-in-the-same-listener-did"
+   ]
+  },
+  {
+   "question": "documentchange handler throws when the user deletes a layer",
+   "right": [
+    "notes/dynamic-page-and-events.md#reading-properties-on-a-removed-node-throws-a-common-trap-inside-documentchange"
+   ]
+  },
+  {
+   "question": "documentchange properties for component description change",
+   "right": [
+    "notes/dynamic-page-and-events.md#documentchange-reports-annotation-writes-as-annotations-and-both-description-fields-as-description"
+   ]
+  },
+  {
+   "question": "detect layer rename documentchange",
+   "right": [
+    "notes/dynamic-page-and-events.md#documentchange-merges-same-turn-renames-and-fires-even-when-the-name-ends-unchanged"
+   ]
+  },
+  {
+   "question": "check if component was deleted",
+   "right": [
+    "notes/dynamic-page-and-events.md#a-deleted-component-still-resolves-by-id-with-parent-null-and-removed-false"
+   ]
+  },
+  {
+   "question": "what happens to instances if I delete the frame their main component lives in",
+   "right": [
+    "notes/dynamic-page-and-events.md#removing-a-frame-or-section-that-holds-a-component-turns-its-instances-elsewhere-into-plain-frames"
+   ]
+  },
+  {
+   "question": "figma.createImage bytes from fetch",
+   "right": [
+    "notes/images-and-export.md#figmacreateimage-caps-dimensions-at-4096-px-and-rejects-empty-or-invalid-bytes"
+   ]
+  },
+  {
+   "question": "what does exportAsync return when exporting SVG or JSON",
+   "right": [
+    "notes/images-and-export.md#exportasync-returns-uint8array-string-or-an-object-depending-on-format"
+   ]
+  },
+  {
+   "question": "exportAsync hidden node",
+   "right": [
+    "notes/images-and-export.md#exportasync-does-not-throw-on-hidden-nodes-empty-frames-or-scale--0"
+   ]
+  },
+  {
+   "question": "my figma.on('run') handler never fires",
+   "right": [
+    "notes/lifecycle-and-commands.md#figmaonrun-is-not-replayed-to-late-listeners-and-omits-eventparameters-when-launched-without-parameters"
+   ]
+  },
+  {
+   "question": "setRelaunchData button not showing",
+   "right": [
+    "notes/lifecycle-and-commands.md#setrelaunchdata-silently-accepts-undeclared-commands-and--keys-and-copies-on-nodeclone"
+   ]
+  },
+  {
+   "question": "how do I show a notification that stays until the user dismisses it",
+   "right": [
+    "notes/lifecycle-and-commands.md#figmanotify-rejects-non-strings-and-negative-timeouts-but-accepts--and-timeout-infinity"
+   ]
+  },
+  {
+   "question": "plugin silently stops with no error when an async function rejects",
+   "right": [
+    "notes/lifecycle-and-commands.md#quickjs-exposes-no-onunhandledrejection--addeventlistener-global--wrap-every-async-entrypoint-in-trycatch"
+   ]
+  },
+  {
+   "question": "how do I exit the plugin early when nothing is selected",
+   "right": [
+    "notes/lifecycle-and-commands.md#figmacloseplugin-does-not-halt-execution-immediately--always-return-after-it"
+   ]
+  },
+  {
+   "question": "can my plugin create nodes when it runs in Dev Mode",
+   "right": [
+    "notes/multi-editor-and-dev-mode.md#dev-mode-keeps-create-apis-as-functions-then-throws-cant-call-fn-in-read-only-mode-but-page-plugin-data-writes-went-through"
+   ]
+  },
+  {
+   "question": "which plugin APIs are available in FigJam and Figma Slides",
+   "right": [
+    "notes/multi-editor-and-dev-mode.md#figjam-has-no-figmavariables-slides-has-variables-and-paint-styles-but-no-createcomponent"
+   ]
+  },
+  {
+   "question": "how do I set the font of a FigJam connector's label",
+   "right": [
+    "notes/multi-editor-and-dev-mode.md#a-new-figjam-connector-reports-its-label-font-as--family--style---and-a-font-assigned-before-the-label-has-text-reads-back-as-inter-medium"
+   ]
+  },
+  {
+   "question": "how do I detect whether my plugin is running in codegen mode",
+   "right": [
+    "notes/multi-editor-and-dev-mode.md#reading-figmacodegen-throws-in-every-editor-when-the-manifest-doesnt-declare-codegen-and-that-includes-typeof-figmacodegen"
+   ]
+  },
+  {
+   "question": "fetch from code.js fails but the same URL works with curl",
+   "right": [
+    "notes/network-access-and-cors.md#codejs-fetch-enforces-cors-too--and-blocked-networkaccess-domains-throw-the-same-failed-to-fetch-error"
+   ]
+  },
+  {
+   "question": "manifest networkAccess localhost dev server",
+   "right": [
+    "notes/network-access-and-cors.md#networkaccess-edits-apply-on-the-next-run-and-localhost-worked-from-devalloweddomains-or-alloweddomains"
+   ]
+  },
+  {
+   "question": "websocket to my local server is blocked though localhost is in allowedDomains",
+   "right": [
+    "notes/network-access-and-cors.md#each-networkaccess-entry-covers-one-scheme-and-one-port-a-bare-wslocalhost-doesnt-cover-wslocalhost8790"
+   ]
+  },
+  {
+   "question": "layoutSizingHorizontal FILL new frame",
+   "right": [
+    "notes/nodes-layout-and-text.md#layoutsizinghorizontal--fill-throws-before-appending-and-hug-throws-on-non-auto-layout-frames"
+   ]
+  },
+  {
+   "question": "auto layout frame stops hugging its content after my script runs",
+   "right": [
+    "notes/nodes-layout-and-text.md#a-width-changing-noderesize-silently-resets-fill-and-hug-to-fixed"
+   ]
+  },
+  {
+   "question": "TypeError: Cannot assign to read only property 'color' of object",
+   "right": [
+    "notes/nodes-layout-and-text.md#fills-strokes-and-effects-are-frozen-arrays-and-nodefills-can-be-figmamixed"
+   ]
+  },
+  {
+   "question": "how do I load every font a text node uses before changing its characters",
+   "right": [
+    "notes/nodes-layout-and-text.md#textfontname-returns-figmamixed-on-multi-style-text-and-getrangeallfontnames0-0-throws-on-empty-text"
+   ]
+  },
+  {
+   "question": "figma.loadFontAsync fails for a font style that appears in the font picker",
+   "right": [
+    "notes/nodes-layout-and-text.md#font-style-names-are-exact-and-space-sensitive"
+   ]
+  },
+  {
+   "question": "move node into frame keep position",
+   "right": [
+    "notes/nodes-layout-and-text.md#parentappendchildnode-preserves-local-xy-causing-visual-jumps-on-reparenting"
+   ]
+  },
+  {
+   "question": "absoluteRenderBounds null",
+   "right": [
+    "notes/nodes-layout-and-text.md#absoluterenderbounds-is-null-on-hidden-nodes-even-when-absoluteboundingbox-is-non-null"
+   ]
+  },
+  {
+   "question": "plugin fails to load: SyntaxError possible import expression rejected",
+   "right": [
+    "notes/sandbox-and-loader.md#raw-text-import-expression-loader-scanner-matches-comments-and-reports-line-1"
+   ]
+  },
+  {
+   "question": "TextEncoder in plugin code",
+   "right": [
+    "notes/sandbox-and-loader.md#quickjs-worker-globals-what-is-actually-missing-and-what-isnt"
+   ]
+  },
+  {
+   "question": "message from figma.ui.postMessage shows up as undefined in ui.html onmessage",
+   "right": [
+    "notes/sandbox-and-loader.md#asymmetric-postmessage-envelope-and-data-url-null-origin-in-uihtml"
+   ]
+  },
+  {
+   "question": "how do I send the selected nodes from code.js to my UI",
+   "right": [
+    "notes/sandbox-and-loader.md#scenenode-proxies-strip-silently-to--id--over-postmessage-while-uint8array-crosses-intact"
+   ]
+  },
+  {
+   "question": "what data types can figma.ui.postMessage send to the iframe",
+   "right": [
+    "notes/sandbox-and-loader.md#figmauipostmessage-sends-map-set-and-date-as--and-throws-on-functions-and-figmamixed"
+   ]
+  },
+  {
+   "question": "do I need to wait for the UI to load before posting a message to it",
+   "right": [
+    "notes/sandbox-and-loader.md#postmessage-right-after-figmashowui-is-queued-for-sync-listeners-still-handshake-for-async-ui-setup"
+   ]
+  },
+  {
+   "question": "decode images in the UI without showing a window, then close the plugin",
+   "right": [
+    "notes/sandbox-and-loader.md#hidden-iframe--visible-false--work-is-cut-off-by-figmacloseplugin"
+   ]
+  },
+  {
+   "question": "do I need to reimport my development plugin after editing manifest.json",
+   "right": [
+    "notes/sandbox-and-loader.md#development-plugins-re-read-manifestjson-and-their-files-on-every-run-an-open-one-restarts-only-with-hot-reload"
+   ]
+  },
+  {
+   "question": "ReferenceError: result is not defined in code.js",
+   "right": [
+    "notes/sandbox-and-loader.md#codejs-runs-in-strict-mode-assigning-to-an-undeclared-name-throws"
+   ]
+  },
+  {
+   "question": "how do I delete a plugin data key from a node",
+   "right": [
+    "notes/storage-and-plugin-data.md#setplugindata-rejects-non-strings-and-writing--deletes-the-key-in-setplugindata-and-setsharedplugindata"
+   ]
+  },
+  {
+   "question": "how do I check if a node has plugin data for a key",
+   "right": [
+    "notes/storage-and-plugin-data.md#getplugindatamissingkey-returns--not-undefined-or-null"
+   ]
+  },
+  {
+   "question": "setSharedPluginData namespace rules",
+   "right": [
+    "notes/storage-and-plugin-data.md#setsharedplugindata-namespaces-must-be-31000-characters-and-hyphens-are-rejected"
+   ]
+  },
+  {
+   "question": "duplicated layers carry my plugin's stored id and collide with the originals",
+   "right": [
+    "notes/storage-and-plugin-data.md#nodeclone-copies-both-plugindata-and-sharedplugindata"
+   ]
+  },
+  {
+   "question": "setPluginData max size",
+   "right": [
+    "notes/storage-and-plugin-data.md#each-plugindata-entry-is-capped-at-102400-utf-8-bytes-and-the-key-and-namespace-count-toward-it"
+   ]
+  },
+  {
+   "question": "how much data can I keep in figma.clientStorage",
+   "right": [
+    "notes/storage-and-plugin-data.md#figmaclientstorage-has-a-5-mb-quota-5242880-ie-5-mib-counted-in-string-length-rather-than-utf-8-bytes"
+   ]
+  },
+  {
+   "question": "getPluginData on an instance returns data I never set on it",
+   "right": [
+    "notes/storage-and-plugin-data.md#instances-read-their-main-components-plugindata-and-sharedplugindata-and-the-link-is-live"
+   ]
+  },
+  {
+   "question": "Failed to read the 'localStorage' property from 'Window': The document is sandboxed",
+   "right": [
+    "notes/storage-and-plugin-data.md#localstorage-sessionstorage-and-indexeddbopen-throw-in-uihtml"
+   ]
+  },
+  {
+   "question": "how should I save plugin settings that are specific to one Figma file",
+   "right": [
+    "notes/storage-and-plugin-data.md#figmaclientstorage-is-shared-across-files-for-the-same-plugin"
+   ]
+  },
+  {
+   "question": "getPluginDataKeys after removing key",
+   "right": [
+    "notes/storage-and-plugin-data.md#keys-cleared-with--stop-being-listed-straight-away-on-nodes-written-in-an-earlier-run-too"
+   ]
+  },
+  {
+   "question": "set fillStyleId on node",
+   "right": [
+    "notes/styles-and-paints.md#sync-local-style-getters-and-node-style-id-setters-throw-under-documentaccess-dynamic-page"
+   ]
+  },
+  {
+   "question": "how do I create a 45 degree linear gradient fill",
+   "right": [
+    "notes/styles-and-paints.md#gradient-paints-require-a-23-gradienttransform-and-rgba-stop-colors-and-allow-1-stop"
+   ]
+  },
+  {
+   "question": "how do I add a drop shadow to a frame",
+   "right": [
+    "notes/styles-and-paints.md#effect-objects-require-visible-and-blendmode--rgba-color-on-shadows-or-fail-with-a-giant-7-type-union-error"
+   ]
+  },
+  {
+   "question": "drop shadow spread",
+   "right": [
+    "notes/styles-and-paints.md#a-shadows-spread-is-drawn-only-on-rectangles-ellipses-and-clipped-frames-with-a-visible-fill-and-reads-can-report-one-that-isnt-drawn"
+   ]
+  },
+  {
+   "question": "how do I set an image fill on a rectangle",
+   "right": [
+    "notes/styles-and-paints.md#image-paints-validate-imagehash-as-sha-1-require-scalemode-and-keep-an-imagetransform-passed-with-fill"
+   ]
+  },
+  {
+   "question": "how do I reorder local effect styles",
+   "right": [
+    "notes/styles-and-paints.md#movelocaleffectstyleafter-throws-across--folders-and-a-null-reference-moves-the-style-to-the-start-of-its-folder"
+   ]
+  },
+  {
+   "question": "with several drop shadows on a node, which one renders above the others",
+   "right": [
+    "notes/styles-and-paints.md#shadows-stack-in-array-order-the-last-one-in-effects-is-drawn-on-top"
+   ]
+  },
+  {
+   "question": "how do I give a text node a fixed width and let its height grow",
+   "right": [
+    "notes/text-ranges-and-geometry.md#changing-height-with-textresize-resets-textautoresize-to-none-while-layoutsizinghorizontal--fill-sets-height"
+   ]
+  },
+  {
+   "question": "can I use string indexOf results as start and end for setRangeFontSize",
+   "right": [
+    "notes/text-ranges-and-geometry.md#setrange-uses-utf-16-code-units-silently-expands-split-surrogate-pairs-and-throws-on-start--end-or-out-of-bounds"
+   ]
+  },
+  {
+   "question": "getStyledTextSegments fills",
+   "right": [
+    "notes/text-ranges-and-geometry.md#getstyledtextsegments-safely-returns--on-empty-text-and-handles-figmamixed-range-fills-cleanly"
+   ]
+  },
+  {
+   "question": "how do I list every font used in a text node",
+   "right": [
+    "notes/text-ranges-and-geometry.md#each-segment-from-getstyledtextsegmentsfontname-has-one-font-and-fields-you-didnt-ask-for-are-missing"
+   ]
+  },
+  {
+   "question": "how do I check whether a range of text has a hyperlink",
+   "right": [
+    "notes/text-ranges-and-geometry.md#getrangehyperlink-returns-primitive-1-not-null-when-no-link-is-set--and-setrangehyperlink-silently-drops-invalid-node-ids"
+   ]
+  },
+  {
+   "question": "part of my text no longer uses its text style after my plugin edits it",
+   "right": [
+    "notes/text-ranges-and-geometry.md#range-setters-for-text-style-properties-detach-the-style-from-that-range-only-even-when-the-value-is-the-styles-own"
+   ]
+  },
+  {
+   "question": "how do I generate a uuid in a figma plugin",
+   "right": [
+    "notes/ui-iframe-and-os.md#non-secure-context-feature-detection-traps-cryptosubtle-cryptorandomuuid-indexeddb"
+   ]
+  },
+  {
+   "question": "detect dark mode plugin UI",
+   "right": [
+    "notes/ui-iframe-and-os.md#themecolors-true-injects-figma-lightfigma-dark-onto-html-asynchronously-observe-with-mutationobserver"
+   ]
+  },
+  {
+   "question": "how do I resize the plugin window to fit my UI's content height",
+   "right": [
+    "notes/ui-iframe-and-os.md#figmauiresize-clips-by-1-px-at-fractional-display-scaling-if-measured-with-offsetheight"
+   ]
+  },
+  {
+   "question": "copy to clipboard button plugin UI",
+   "right": [
+    "notes/ui-iframe-and-os.md#textarea-clipboard-copy-in-the-plugin-iframe-moves-focus-off-the-copy-button"
+   ]
+  },
+  {
+   "question": "how do I apply a color variable to a rectangle's background",
+   "right": [
+    "notes/variables-and-tokens.md#paint-variable-bindings-cannot-use-nodesetboundvariablefills-variable"
+   ]
+  },
+  {
+   "question": "how do I list the variables bound to a node's properties",
+   "right": [
+    "notes/variables-and-tokens.md#nodeboundvariables-returns-a-single-alias-for-some-fields-and-an-array-for-others"
+   ]
+  },
+  {
+   "question": "how do I make one variable's value reference another variable",
+   "right": [
+    "notes/variables-and-tokens.md#writing-variable-aliases-requires-figmas-variable_alias-object"
+   ]
+  },
+  {
+   "question": "variable collection addMode limit",
+   "right": [
+    "notes/variables-and-tokens.md#collectionaddmode-limits-are-enforced-only-at-runtime--roll-back-partial-creates"
+   ]
+  },
+  {
+   "question": "what values do existing variables get in a newly added mode",
+   "right": [
+    "notes/variables-and-tokens.md#a-new-variable-has-a-value-in-every-mode-before-you-set-one-and-a-new-mode-copies-the-last-modes-values"
+   ]
+  },
+  {
+   "question": "setValueForMode modeId error",
+   "right": [
+    "notes/variables-and-tokens.md#setvalueformode-throws-for-a-mode-outside-the-variables-collection-and-changes-nothing"
+   ]
+  },
+  {
+   "question": "figma.variables undefined",
+   "right": [
+    "notes/variables-and-tokens.md#figjam-has-no-figmavariables-and-dev-mode-is-read-only-but-slides-supports-local-variables"
+   ]
+  },
+  {
+   "question": "how do I bind a variable to a drop shadow's blur radius",
+   "right": [
+    "notes/variables-and-tokens.md#setboundvariableforeffect-returns-the-effect-with-spread-0-whichever-field-you-bind"
+   ]
+  },
+  {
+   "question": "shadow colour variable binding",
+   "right": [
+    "notes/variables-and-tokens.md#binding-a-shadows-colour-again-to-the-same-variable-keeps-the-colour-passed-in"
+   ]
+  },
+  {
+   "question": "how do I unbind a variable from cornerRadius",
+   "right": [
+    "notes/variables-and-tokens.md#binding-cornerradius-binds-the-four-corners-and-setboundvariablecornerradius-null-doesnt-unbind-them"
+   ]
+  },
+  {
+   "question": "how do I set scopes so a number variable only appears for corner radius",
+   "right": [
+    "notes/variables-and-tokens.md#assigning-scopes-that-dont-fit-the-variables-type-throws-and-keeps-the-old-scopes"
+   ]
+  },
+  {
+   "question": "remove variable binding strokeWeight",
+   "right": [
+    "notes/variables-and-tokens.md#binding-strokeweight-binds-the-four-sides-and-setboundvariablestrokeweight-null-doesnt-unbind-them"
+   ]
+  },
+  {
+   "question": "how do I clear every variable binding from a text node",
+   "right": [
+    "notes/variables-and-tokens.md#setboundvariablefield-null-doesnt-clear-a-text-binding-that-covers-only-part-of-the-text"
+   ]
+  },
+  {
+   "question": "set explicit variable mode on a frame so its children's strokes use dark values",
+   "right": [
+    "notes/variables-and-tokens.md#a-stroke-bound-under-a-frames-explicit-mode-shows-that-modes-value-whether-the-mode-was-set-before-or-after-the-child-was-added"
+   ]
+  },
+  {
+   "question": "setBoundVariableForPaint fill colour",
+   "right": [
+    "notes/variables-and-tokens.md#binding-a-stroke-or-fill-again-to-the-same-variable-keeps-the-colour-passed-in"
+   ]
+  },
+  {
+   "question": "why did my strokeWeight variable binding disappear",
+   "right": [
+    "notes/variables-and-tokens.md#strokes---drops-the-variable-bindings-on-the-stroke-weights"
+   ]
+  },
+  {
+   "question": "how do I give a color variable a separate opacity value",
+   "right": [
+    "notes/variables-and-tokens.md#a-composed-colours-opacity-applies-only-when-its-colour-is-fully-opaque"
+   ]
+  },
+  {
+   "question": "how do I set opacity on a fill that's bound to a color variable",
+   "right": [
+    "notes/variables-and-tokens.md#a-bound-paint-takes-its-variables-alpha-and-an-opacity-assigned-afterwards-lasts-only-until-the-colour-changes"
+   ]
+  },
+  {
+   "question": "bind number variable to layer opacity",
+   "right": [
+    "notes/variables-and-tokens.md#a-float-variable-bound-to-opacity-is-read-as-a-percentage"
+   ]
+  },
+  {
+   "question": "how do I draw a vector from an SVG path string",
+   "right": [
+    "notes/vectors-and-transforms.md#vectorpaths-rejects-lowercase-relative-commands-hv-and-svg-arcs-a-and-requires-windingrule"
+   ]
+  },
+  {
+   "question": "rotate node around center",
+   "right": [
+    "notes/vectors-and-transforms.md#noderotation-pivots-counter-clockwise-around-top-left-x-y-and-relativetransform-is-frozen"
+   ]
+  },
+  {
+   "question": "figma.group selected layers",
+   "right": [
+    "notes/vectors-and-transforms.md#figmagroup-keeps-parent-coordinates-and-auto-deletes-when-emptied-figmaflatten-destroys-input-nodes"
+   ]
+  },
+  {
+   "question": "how do I scale a node along with its strokes and effects like the scale tool",
+   "right": [
+    "notes/vectors-and-transforms.md#rescale0-is-a-silent-no-op-and-rescale-1-flips-the-node-180"
+   ]
+  }
+ ],
+ "heldoutApi": [
+  {
+   "question": "how do I change the color of just one word in a text node",
+   "answer": [
+    "textNode.setRangeFills"
+   ],
+   "right": [
+    "BaseNonResizableTextMixin.setRangeFills"
+   ]
+  },
+  {
+   "question": "how do I find which fonts and sizes are applied to different parts of a text node",
+   "answer": [
+    "textNode.getStyledTextSegments"
+   ],
+   "right": [
+    "BaseNonResizableTextMixin.getStyledTextSegments"
+   ]
+  },
+  {
+   "question": "make a text node cut off with an ellipsis after two lines",
+   "answer": [
+    "textNode.textTruncation",
+    "textNode.maxLines"
+   ],
+   "right": [
+    "TextNode.maxLines",
+    "TextNode.textTruncation"
+   ]
+  },
+  {
+   "question": "show text in all caps without changing the characters",
+   "answer": [
+    "textNode.textCase",
+    "textNode.setRangeTextCase"
+   ],
+   "right": [
+    "BaseNonResizableTextMixin.setRangeTextCase",
+    "BaseNonResizableTextMixin.textCase",
+    "StyledTextSegment.textCase",
+    "TextStyle.textCase"
+   ]
+  },
+  {
+   "question": "how do I turn a frame into a vertical auto layout stack",
+   "answer": [
+    "frame.layoutMode"
+   ],
+   "right": [
+    "AutoLayoutMixin.layoutMode"
+   ]
+  },
+  {
+   "question": "let one child of an auto layout frame be positioned absolutely",
+   "answer": [
+    "node.layoutPositioning"
+   ],
+   "right": [
+    "AutoLayoutChildrenMixin.layoutPositioning"
+   ]
+  },
+  {
+   "question": "set inner padding on an auto layout frame",
+   "answer": [
+    "frame.paddingLeft",
+    "frame.paddingRight",
+    "frame.paddingTop",
+    "frame.paddingBottom"
+   ],
+   "right": [
+    "AutoLayoutMixin.paddingBottom",
+    "AutoLayoutMixin.paddingLeft",
+    "AutoLayoutMixin.paddingRight",
+    "AutoLayoutMixin.paddingTop"
+   ]
+  },
+  {
+   "question": "convert an existing frame into a component",
+   "answer": [
+    "figma.createComponentFromNode"
+   ],
+   "right": [
+    "PluginAPI.createComponentFromNode"
+   ]
+  },
+  {
+   "question": "how do I place a new instance of a component on the canvas",
+   "answer": [
+    "component.createInstance"
+   ],
+   "right": [
+    "BuzzAPI.createInstance",
+    "ComponentNode.createInstance"
+   ]
+  },
+  {
+   "question": "detach an instance so it becomes a regular frame",
+   "answer": [
+    "instance.detachInstance"
+   ],
+   "right": [
+    "InstanceNode.detachInstance"
+   ]
+  },
+  {
+   "question": "replace the component an instance uses while keeping its overrides",
+   "answer": [
+    "instance.swapComponent"
+   ],
+   "right": [
+    "InstanceNode.swapComponent"
+   ]
+  },
+  {
+   "question": "use a published library component in my plugin by its key",
+   "answer": [
+    "figma.importComponentByKeyAsync",
+    "figma.importComponentSetByKeyAsync"
+   ],
+   "right": [
+    "PluginAPI.importComponentByKeyAsync",
+    "PluginAPI.importComponentSetByKeyAsync"
+   ]
+  },
+  {
+   "question": "create a variable collection with light and dark modes",
+   "answer": [
+    "figma.variables.createVariableCollection",
+    "collection.addMode",
+    "collection.renameMode"
+   ],
+   "right": [
+    "VariableCollection.addMode",
+    "VariableCollection.renameMode",
+    "VariablesAPI.createVariableCollection"
+   ]
+  },
+  {
+   "question": "set a variable's value for the dark mode",
+   "answer": [
+    "variable.setValueForMode"
+   ],
+   "right": [
+    "Variable.setValueForMode"
+   ]
+  },
+  {
+   "question": "get variables from a team library the file has enabled",
+   "answer": [
+    "figma.teamLibrary.getAvailableLibraryVariableCollectionsAsync",
+    "figma.teamLibrary.getVariablesInLibraryCollectionAsync",
+    "figma.variables.importVariableByKeyAsync"
+   ],
+   "right": [
+    "TeamLibraryAPI.getAvailableLibraryVariableCollectionsAsync",
+    "TeamLibraryAPI.getVariablesInLibraryCollectionAsync",
+    "VariablesAPI.importVariableByKeyAsync"
+   ]
+  },
+  {
+   "question": "create a new text style with a font and size",
+   "answer": [
+    "figma.createTextStyle"
+   ],
+   "right": [
+    "PluginAPI.createTextStyle"
+   ]
+  },
+  {
+   "question": "apply an existing color style to a node's fill",
+   "answer": [
+    "node.setFillStyleIdAsync"
+   ],
+   "right": [
+    "MinimalFillsMixin.setFillStyleIdAsync"
+   ]
+  },
+  {
+   "question": "get all the color styles defined in this file",
+   "answer": [
+    "figma.getLocalPaintStylesAsync"
+   ],
+   "right": [
+    "PluginAPI.getLocalPaintStylesAsync"
+   ]
+  },
+  {
+   "question": "get the CSS for a selected layer",
+   "answer": [
+    "node.getCSSAsync"
+   ],
+   "right": [
+    "BaseNodeMixin.getCSSAsync"
+   ]
+  },
+  {
+   "question": "add export settings so the layer shows up in the export panel",
+   "answer": [
+    "node.exportSettings"
+   ],
+   "right": [
+    "ExportMixin.exportSettings"
+   ]
+  },
+  {
+   "question": "how do I send data from plugin code to the UI iframe",
+   "answer": [
+    "figma.ui.postMessage"
+   ],
+   "right": [
+    "UIAPI.postMessage"
+   ]
+  },
+  {
+   "question": "how do I receive messages from the UI in plugin code",
+   "answer": [
+    "figma.ui.onmessage",
+    "figma.ui.on"
+   ],
+   "right": [
+    "CodegenAPI.on",
+    "DevResourcesAPI.on",
+    "PageNode.on",
+    "ParametersAPI.on",
+    "PluginAPI.on",
+    "UIAPI.on",
+    "UIAPI.onmessage"
+   ]
+  },
+  {
+   "question": "open the plugin window with a specific width and height",
+   "answer": [
+    "figma.showUI"
+   ],
+   "right": [
+    "PluginAPI.showUI"
+   ]
+  },
+  {
+   "question": "save a setting that persists between plugin runs for the user",
+   "answer": [
+    "figma.clientStorage.setAsync",
+    "figma.clientStorage.getAsync"
+   ],
+   "right": [
+    "ClientStorageAPI.getAsync",
+    "ClientStorageAPI.setAsync"
+   ]
+  },
+  {
+   "question": "remove a saved value from client storage",
+   "answer": [
+    "figma.clientStorage.deleteAsync"
+   ],
+   "right": [
+    "ClientStorageAPI.deleteAsync"
+   ]
+  },
+  {
+   "question": "add a new page to the document",
+   "answer": [
+    "figma.createPage"
+   ],
+   "right": [
+    "PluginAPI.createPage"
+   ]
+  },
+  {
+   "question": "move a frame to a different page",
+   "answer": [
+    "page.appendChild"
+   ],
+   "right": [
+    "ChildrenMixin.appendChild",
+    "DocumentNode.appendChild"
+   ]
+  },
+  {
+   "question": "get the layers the user has selected",
+   "answer": [
+    "figma.currentPage.selection"
+   ],
+   "right": [
+    "ActiveUser.selection",
+    "PageNode.selection"
+   ]
+  },
+  {
+   "question": "scroll and zoom the canvas to show a specific node",
+   "answer": [
+    "figma.viewport.scrollAndZoomIntoView"
+   ],
+   "right": [
+    "ViewportAPI.scrollAndZoomIntoView"
+   ]
+  },
+  {
+   "question": "run code whenever the user's selection changes",
+   "answer": [
+    "figma.on"
+   ],
+   "right": [
+    "CodegenAPI.on",
+    "DevResourcesAPI.on",
+    "PageNode.on",
+    "ParametersAPI.on",
+    "PluginAPI.on",
+    "UIAPI.on"
+   ]
+  }
+ ],
+ "repoTests": [
+  {
+   "question": "bind a variable to a fill",
+   "right": [
+    "VariablesAPI.setBoundVariableForPaint"
+   ]
+  },
+  {
+   "question": "load a font",
+   "right": [
+    "PluginAPI.loadFontAsync"
+   ]
+  },
+  {
+   "question": "main component of an instance",
+   "right": [
+    "InstanceNode.getMainComponentAsync"
+   ]
+  },
+  {
+   "question": "switch to another page",
+   "right": [
+    "PluginAPI.setCurrentPageAsync"
+   ]
+  },
+  {
+   "question": "export node as png",
+   "right": [
+    "ExportMixin.exportAsync"
+   ]
+  },
+  {
+   "question": "find node by id",
+   "right": [
+    "PluginAPI.getNodeByIdAsync"
+   ]
+  },
+  {
+   "question": "combine components into variants",
+   "right": [
+    "PluginAPI.combineAsVariants"
+   ]
+  },
+  {
+   "question": "store plugin data on a node",
+   "right": [
+    "PluginDataMixin.setPluginData",
+    "PluginDataMixin.setSharedPluginData"
+   ]
+  },
+  {
+   "question": "create image from bytes",
+   "right": [
+    "PluginAPI.createImage"
+   ]
+  },
+  {
+   "question": "list local variables",
+   "right": [
+    "VariablesAPI.getLocalVariablesAsync"
+   ]
+  },
+  {
+   "question": "spacing between auto layout children",
+   "right": [
+    "AutoLayoutMixin.itemSpacing"
+   ]
+  },
+  {
+   "question": "add a link to text",
+   "right": [
+    "NonResizableTextMixin.setRangeHyperlink",
+    "BaseNonResizableTextMixin.setRangeHyperlink"
+   ]
+  },
+  {
+   "question": "instance component properties",
+   "right": [
+    "InstanceNode.setProperties",
+    "InstanceNode.componentProperties"
+   ]
+  },
+  {
+   "question": "load all pages",
+   "right": [
+    "PluginAPI.loadAllPagesAsync"
+   ]
+  }
+ ]
+}
