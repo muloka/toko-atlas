@@ -2,26 +2,46 @@ import MiniSearch from "minisearch";
 import { API_MAP } from "./api-map.ts";
 import { guideUrl } from "./guide-map.ts";
 import { loadSearchIndex } from "./index/load.ts";
-import type { ApiIndex, Decl } from "./index/types.ts";
-import { notesFor, noteUrl } from "./notes.ts";
+import type { ApiIndex, Decl, NoteRef, TypeInfo } from "./index/types.ts";
+import { entryKey, notesFor, noteUrl } from "./notes.ts";
 import { SEARCH_OPTIONS, type SearchRecord } from "./search-options.ts";
 
+/** What a result is: an API member, a type, or a field-notes entry. */
+export type ResultKind = "member" | "type" | "entry";
+
 export interface SearchHit {
-  /** The declaration, as Owner.member. */
+  /** A member as Owner.member, a type by its name, an entry as note#entry. */
   key: string;
+  kind: ResultKind;
   score: number;
 }
 
-/** A hit with what an agent should see before picking it. */
-export interface SearchResult extends SearchHit {
+/** A field-notes entry linked to a result, title without backticks; `on` names the types it was written for. */
+export interface ResultNote {
+  title: string;
+  url: string;
+  on?: string[];
+}
+
+/** A member or type, with what an agent should see before picking it. */
+export interface ApiResult extends SearchHit {
+  kind: "member" | "type";
   summary: string;
-  /** Traps on this API, worded as the "!" lines print them. */
+  /** Traps on this API, worded as the "!" lines print them. Always empty on a type. */
   warnings: string[];
-  /** Linked field-notes entries, title without backticks; `on` names the types an entry was written for. */
-  notes: { title: string; url: string; on?: string[] }[];
-  /** Guide page URLs, from the typings and GUIDE_MAP. */
+  notes: ResultNote[];
+  /** Guide page URLs, from the typings and GUIDE_MAP. Always empty on a type. */
   guides: string[];
 }
+
+/** A field-notes entry as a result: its title, without backticks, and its link. */
+export interface EntryResult extends SearchHit {
+  kind: "entry";
+  title: string;
+  url: string;
+}
+
+export type SearchResult = ApiResult | EntryResult;
 
 let engine: MiniSearch<SearchRecord> | undefined;
 
@@ -32,24 +52,33 @@ export function search(question: string, limit = 5): SearchHit[] {
     .search(question)
     .filter((h) => !h.deprecated)
     .slice(0, limit)
-    .map((h) => ({ key: h.id as string, score: h.score }));
+    .map((h) => ({ key: h.id as string, kind: "member" as const, score: h.score }));
 }
 
 const MAX_SUMMARY = 100;
 
-/**
- * The first doc line that says what the member does: not a "Note: This API is only available in …" line, and not a
- * tag such as @remarks. Without one, the first signature. At most 100 characters.
- */
+/** The first doc line that says what a thing is: not a "Note: This API is only available in …" line, and not a tag. */
+function docLine(doc: string): string | undefined {
+  return doc
+    .split("\n")
+    .map((l) => l.trim())
+    .find((l) => l && !l.startsWith("Note:") && !l.startsWith("@"));
+}
+
+const shorten = (line: string) => (line.length > MAX_SUMMARY ? line.slice(0, MAX_SUMMARY - 1) + "…" : line);
+
+/** A member's first doc line (see docLine); without one, its first signature. At most 100 characters. */
 export function summaryLine(decl: Decl): string {
-  const line =
-    decl.doc
-      .split("\n")
-      .map((l) => l.trim())
-      .find((l) => l && !l.startsWith("Note:") && !l.startsWith("@")) ??
-    decl.signatures[0]?.text ??
-    "";
-  return line.length > MAX_SUMMARY ? line.slice(0, MAX_SUMMARY - 1) + "…" : line;
+  return shorten(docLine(decl.doc) ?? decl.signatures[0]?.text ?? "");
+}
+
+/**
+ * A type's first doc line (see docLine); without one, a type alias's definition; without that, "interface Name" or
+ * "type Name". At most 100 characters.
+ */
+export function typeSummary(name: string, info: TypeInfo): string {
+  const definition = info.kind === "type" ? info.definition : undefined;
+  return shorten(docLine(info.doc) ?? (definition || `${info.kind} ${name}`));
 }
 
 function warningsFor(key: string, decl: Decl): string[] {
@@ -63,15 +92,31 @@ function warningsFor(key: string, decl: Decl): string[] {
   return [...rules, ...overloads, ...pages];
 }
 
-/** Each hit's summary, warnings and field-notes entries. */
+function resultNotes(index: ApiIndex, holder: { notes?: NoteRef[] }): ResultNote[] {
+  return notesFor(index, holder).map((n) => ({
+    title: n.title.replaceAll("`", ""),
+    url: noteUrl(n.note, n.entry),
+    ...(n.on ? { on: n.on } : {}),
+  }));
+}
+
+/** Each hit described: a member's summary, warnings, entries and guides; a type's summary and entries; an entry's title and link. */
 export function describeHits(index: ApiIndex, hits: SearchHit[]): SearchResult[] {
-  return hits.map((h) => {
-    const decl = index.decls[h.key]!;
-    const notes = notesFor(index, decl).map((n) => ({
-      title: n.title.replaceAll("`", ""),
-      url: noteUrl(n.note, n.entry),
-      ...(n.on ? { on: n.on } : {}),
-    }));
-    return { ...h, summary: summaryLine(decl), warnings: warningsFor(h.key, decl), notes, guides: (decl.guides ?? []).map(guideUrl) };
+  return hits.map((h): SearchResult => {
+    switch (h.kind) {
+      case "member": {
+        const decl = index.decls[h.key]!;
+        const guides = (decl.guides ?? []).map(guideUrl);
+        return { ...h, kind: h.kind, summary: summaryLine(decl), warnings: warningsFor(h.key, decl), notes: resultNotes(index, decl), guides };
+      }
+      case "type": {
+        const info = index.types[h.key]!;
+        return { ...h, kind: h.kind, summary: typeSummary(h.key, info), warnings: [], notes: resultNotes(index, info), guides: [] };
+      }
+      case "entry": {
+        const n = index.notes.find((e) => entryKey(e) === h.key)!;
+        return { ...h, kind: h.kind, title: n.title.replaceAll("`", ""), url: noteUrl(n.note, n.entry) };
+      }
+    }
   });
 }

@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import MiniSearch from "minisearch";
 import { loadIndex } from "../src/index/load.ts";
-import { describeHits, search, summaryLine } from "../src/search.ts";
+import { entryKey, noteUrl } from "../src/notes.ts";
+import { describeHits, search, summaryLine, typeSummary } from "../src/search.ts";
 import { SEARCH_OPTIONS, searchRecords, type SearchRecord } from "../src/search-options.ts";
 
 // Question → acceptable answers, copied from spikes/00-index-prototype/search-eval.mjs.
@@ -60,7 +61,11 @@ test("search drops deprecated members and honours the limit", () => {
 // Summaries and warnings on results (#6, parts 1 and 2).
 
 const index = loadIndex();
-const one = (key: string) => describeHits(index, [{ key, score: 1 }])[0]!;
+const one = (key: string) => {
+  const r = describeHits(index, [{ key, kind: "member", score: 1 }])[0];
+  assert.ok(r && r.kind !== "entry");
+  return r;
+};
 
 test("a trap's warnings: the field-notes rule, and the overload that throws", () => {
   const r = one("SceneNodeMixin.setBoundVariable");
@@ -134,7 +139,42 @@ test("a result's notes carry the label for --json, and only when there is one", 
     { note: "notes/dynamic-page-and-events.md", entry: "a-deleted-component-still-resolves-by-id-with-parent-null-and-removed-false", on: ["ComponentNode"] },
     { note: "notes/variables-and-tokens.md", entry: "paint-variable-bindings-cannot-use-nodesetboundvariablefills-variable" },
   ];
-  const [r] = describeHits(idx, [{ key: "BaseNodeMixin.remove", score: 1 }]);
-  assert.deepEqual(r!.notes[0]!.on, ["ComponentNode"]);
-  assert.equal("on" in r!.notes[1]!, false);
+  const [r] = describeHits(idx, [{ key: "BaseNodeMixin.remove", kind: "member", score: 1 }]);
+  assert.ok(r && r.kind !== "entry");
+  assert.deepEqual(r.notes[0]!.on, ["ComponentNode"]);
+  assert.equal("on" in r.notes[1]!, false);
+});
+
+// Types and field-notes entries as results (stage 2).
+
+test("describeHits describes a type: its summary and linked entries, with empty warnings and guides", () => {
+  const [t] = describeHits(index, [{ key: "VariableComposedColor", kind: "type", score: 1 }]);
+  assert.ok(t?.kind === "type");
+  assert.ok(t.summary.startsWith("An authored color value"), t.summary);
+  assert.deepEqual([t.warnings, t.guides], [[], []]);
+  assert.deepEqual(t.notes.map((n) => n.title), [
+    "A composed colour's opacity applies only when its colour is fully opaque",
+    "A bound paint takes its variable's alpha, and an opacity assigned afterwards lasts only until the colour changes",
+  ]);
+});
+
+test("typeSummary uses the doc, then a type alias's definition, then 'interface' and the name", () => {
+  const slot = typeSummary("SlotSettings", index.types["SlotSettings"]!);
+  assert.ok(slot.startsWith("{ stretchChildOnInsert?: boolean") && slot.length <= 100 && slot.endsWith("…"), slot);
+  assert.equal(typeSummary("TableCellNode", index.types["TableCellNode"]!), "interface TableCellNode");
+});
+
+test("describeHits describes an entry by its title, without backticks, and its link", () => {
+  const note = "notes/variables-and-tokens.md";
+  const entry = "binding-strokeweight-binds-the-four-sides-and-setboundvariablestrokeweight-null-doesnt-unbind-them";
+  const key = entryKey({ note, entry });
+  assert.deepEqual(describeHits(index, [{ key, kind: "entry", score: 1 }]), [
+    {
+      key,
+      kind: "entry",
+      score: 1,
+      title: "Binding strokeWeight binds the four sides, and setBoundVariable('strokeWeight', null) doesn't unbind them",
+      url: noteUrl(note, entry),
+    },
+  ]);
 });

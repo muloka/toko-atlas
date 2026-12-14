@@ -123,7 +123,7 @@ test("search shows warnings, and --json gives summaries and warnings", () => {
   assert.ok(hits.every((h: any) => typeof h.summary === "string" && Array.isArray(h.warnings) && Array.isArray(h.notes)));
   const none = run(["search", "zzqxv"]);
   assert.equal(none.status, 0);
-  assert.equal(none.stdout, 'No API members match "zzqxv".\n');
+  assert.equal(none.stdout, 'Nothing matches "zzqxv".\n');
 });
 
 test("lookup --json gives guide URLs once, not slugs on the decl", () => {

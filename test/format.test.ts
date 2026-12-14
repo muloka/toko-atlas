@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { formatLookup, formatSearch, formatSkipped } from "../src/format.ts";
 import { loadIndex } from "../src/index/load.ts";
 import { lookup } from "../src/lookup.ts";
-import { notesFor } from "../src/notes.ts";
+import { notesFor, noteUrl } from "../src/notes.ts";
 import { describeHits } from "../src/search.ts";
 
 test("formatSkipped says which file and why", () => {
@@ -25,12 +25,12 @@ test("notesFor gives a member's linked field-notes entries", () => {
 });
 
 test("formatSearch puts warnings and notes under each result, and says when nothing matched", () => {
-  const lines = formatSearch("q", describeHits(loadIndex(), [{ key: "SceneNodeMixin.setBoundVariable", score: 1 }])).split("\n");
+  const lines = formatSearch("q", describeHits(loadIndex(), [{ key: "SceneNodeMixin.setBoundVariable", kind: "member", score: 1 }])).split("\n");
   assert.ok(lines[0]!.startsWith("SceneNodeMixin.setBoundVariable  Binds the provided `field`"), lines[0]);
   assert.ok(lines[1]!.startsWith("  ! field-notes rule paint-bound-variable"), lines[1]);
   const note = lines.find((l) => l.startsWith("  - field notes: "));
   assert.ok(note?.startsWith("  - field notes: Passing an id instead of the variable or collection"), note);
-  assert.equal(formatSearch("zzqxv", []), 'No API members match "zzqxv".');
+  assert.equal(formatSearch("zzqxv", []), 'Nothing matches "zzqxv".');
 });
 
 test("formatSearch prints a field-notes entry once per answer, under the first result that links it", () => {
@@ -38,8 +38,8 @@ test("formatSearch prints a field-notes entry once per answer, under the first r
   const text = formatSearch(
     "q",
     describeHits(loadIndex(), [
-      { key: "SceneNodeMixin.setBoundVariable", score: 2 },
-      { key: "VariablesAPI.setBoundVariableForPaint", score: 1 },
+      { key: "SceneNodeMixin.setBoundVariable", kind: "member", score: 2 },
+      { key: "VariablesAPI.setBoundVariableForPaint", kind: "member", score: 1 },
     ]),
   );
   assert.equal(text.split(paintNote).length - 1, 1, text);
@@ -61,19 +61,20 @@ test("formatLookup prints no Guides block for a member without guides", () => {
 });
 
 test("search results carry guide URLs, printed after field notes", () => {
-  const [res] = describeHits(loadIndex(), [{ key: "SceneNodeMixin.setBoundVariable", score: 1 }]);
-  assert.deepEqual(res!.guides, ["https://developers.figma.com/docs/plugins/working-with-variables"]);
-  const lines = formatSearch("q", [res!]).split("\n");
+  const [res] = describeHits(loadIndex(), [{ key: "SceneNodeMixin.setBoundVariable", kind: "member", score: 1 }]);
+  assert.ok(res && res.kind !== "entry");
+  assert.deepEqual(res.guides, ["https://developers.figma.com/docs/plugins/working-with-variables"]);
+  const lines = formatSearch("q", [res]).split("\n");
   assert.equal(lines.at(-1), "  - guide: https://developers.figma.com/docs/plugins/working-with-variables");
 });
 
 test("formatSearch prints a guide once per answer, under the first result that links it", () => {
   const url = "https://developers.figma.com/docs/plugins/working-with-variables";
   const hits = describeHits(loadIndex(), [
-    { key: "SceneNodeMixin.setBoundVariable", score: 2 },
-    { key: "VariablesAPI.setBoundVariableForPaint", score: 1 },
+    { key: "SceneNodeMixin.setBoundVariable", kind: "member", score: 2 },
+    { key: "VariablesAPI.setBoundVariableForPaint", kind: "member", score: 1 },
   ]);
-  assert.ok(hits.every((h) => h.guides.includes(url))); // JSON keeps the full list on every hit
+  assert.ok(hits.every((h) => h.kind !== "entry" && h.guides.includes(url))); // JSON keeps the full list on every hit
   const text = formatSearch("q", hits);
   assert.equal(text.split(`- guide: ${url}`).length - 1, 1, text);
   // Under the first result: before the second result's own line (its name also appears in the first one's warning).
@@ -123,7 +124,35 @@ test("formatLookup labels an entry with the type it was written for, through a s
 });
 
 test("formatSearch labels an entry after 'field notes', and an unlabelled one prints as before", () => {
-  const text = formatSearch("q", describeHits(labelled(), [{ key: "BaseNodeMixin.remove", score: 1 }]));
+  const text = formatSearch("q", describeHits(labelled(), [{ key: "BaseNodeMixin.remove", kind: "member", score: 1 }]));
   assert.match(text, /\n  - field notes \(about ComponentNode, ComponentSetNode\): A deleted component still resolves by id/);
   assert.match(text, /\n  - field notes: Paint variable bindings cannot use/);
+});
+
+// Types and field-notes entries as results (stage 2).
+
+const paintNote = "notes/variables-and-tokens.md";
+const paintEntry = "paint-variable-bindings-cannot-use-nodesetboundvariablefills-variable";
+const paintKey = `${paintNote}#${paintEntry}`;
+const paintLine = `field notes: Paint variable bindings cannot use node.setBoundVariable('fills', variable): ${noteUrl(paintNote, paintEntry)}`;
+
+test("formatSearch prints an entry result as one line, and never again under a member, whichever ranks first", () => {
+  for (const [entryScore, memberScore] of [
+    [2, 1],
+    [1, 2],
+  ] as const) {
+    const hits = [
+      { key: paintKey, kind: "entry" as const, score: entryScore },
+      { key: "SceneNodeMixin.setBoundVariable", kind: "member" as const, score: memberScore },
+    ].sort((a, b) => b.score - a.score);
+    const text = formatSearch("q", describeHits(loadIndex(), hits));
+    assert.equal(text.split(paintKey).length - 1, 1, text);
+    assert.ok(text.split("\n").includes(paintLine), text);
+  }
+});
+
+test("formatSearch prints a type like a member", () => {
+  const lines = formatSearch("q", describeHits(loadIndex(), [{ key: "VariableComposedColor", kind: "type", score: 1 }])).split("\n");
+  assert.ok(lines[0]!.startsWith("VariableComposedColor  An authored color value"), lines[0]);
+  assert.ok(lines[1]!.startsWith("  - field notes: A composed colour's opacity"), lines[1]);
 });

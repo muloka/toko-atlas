@@ -215,6 +215,11 @@ export function noteLabel(note: { on?: string[] }): string {
   return note.on?.length ? `(about ${note.on.join(", ")})` : "";
 }
 
+/** An entry's key as a search result and in the usage log: note#entry, the end of its link. */
+export function entryKey(ref: { note: string; entry: string }): string {
+  return `${ref.note}#${ref.entry}`;
+}
+
 /** An entry's link, at the pinned field-notes release. */
 export function noteUrl(note: string, entry: string): string {
   const { repo, tag } = readConfig().fieldNotes;
