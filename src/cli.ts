@@ -11,7 +11,7 @@ import { checkLogEntry, logUsage, lookupLogEntries, searchLogEntry } from "./usa
 
 const USAGE = `Usage:
   toko-atlas lookup <name>...       What the typings say about figma.a.b, Type.member, Type or a member name
-  toko-atlas search <question...>   API members for a plain-language question
+  toko-atlas search <question...>   API members, types and field-notes entries for a plain-language question
   toko-atlas check [path...]        Check a plugin folder or files; with no path or "-", a script on stdin
   toko-atlas mcp                    Run as an MCP server over stdio, for Claude Code, Cursor and other clients
 

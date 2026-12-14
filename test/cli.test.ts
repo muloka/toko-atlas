@@ -157,6 +157,11 @@ test("search on only stop words says nothing matches and exits 0", () => {
   assert.equal(r.stdout, 'Nothing matches "how do I".\n');
 });
 
+test("--help says search finds members, types and field-notes entries", () => {
+  const help = run(["--help"]).stdout;
+  assert.ok(help.includes("search <question...>   API members, types and field-notes entries for a plain-language question"), help);
+});
+
 test("usage errors exit 2", () => {
   assert.equal(run([]).status, 2);
   assert.equal(run(["frobnicate"]).status, 2);

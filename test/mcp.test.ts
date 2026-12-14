@@ -101,6 +101,10 @@ test("it lists three read-only tools with plain object schemas", () => {
   assert.ok(description("atlas_check").includes("figma_execute"));
   // Some findings fail only sometimes, such as mixed-font-load on text with one style.
   assert.ok(description("atlas_check").includes("can fail at runtime"));
+  // Agents pick tools by description: atlas_search's says what it finds now, and no longer than before (274).
+  const search = description("atlas_search");
+  for (const words of ["field-notes entries", "types", "up to 7"]) assert.ok(search.includes(words), `${words}: ${search}`);
+  assert.ok(search.length <= 274, `${search.length} characters`);
 });
 
 test("each tool answers as the command line does", () => {

@@ -4,7 +4,7 @@
 
 A lookup and script-check tool for agents that write Figma Plugin API code. It combines what [`@figma/plugin-typings`](https://www.npmjs.com/package/@figma/plugin-typings) says the API offers with what the field notes found actually breaks at runtime. It's one npm package that runs as a command-line tool and as an MCP server, next to any Figma tool that runs Plugin API code.
 
-**Status:** a command-line tool and an MCP server, on npm. Better search ranking (stage 2) comes next, planned from real agent questions.
+**Status:** a command-line tool and an MCP server, on npm. Since 0.9.0 (stage 2), `search` also finds field-notes entries and types, tested on real agent questions.
 
 ## Use
 
@@ -26,7 +26,7 @@ From a clone, `npm install && npm run build && npm link` does the same. The buil
 | Command | Does | Exit code |
 |---|---|---|
 | `lookup <name>...` | What the typings say about `figma.a.b`, `Type.member`, `Type` or a member name, with linked field-notes entries and Figma guide pages | 1 if a name isn't in the typings |
-| `search <question...>` | The 5 API members that best match a plain-language question, deprecated ones left out, each with a summary and any warnings (below) | 0 |
+| `search <question...>` | Up to 7 results for a plain-language question, best first: the 5 best API members or types and up to 2 field-notes entries, deprecated ones left out. Members and types come with a summary and any warnings (below) | 0 |
 | `check [path...]` | field-notes' lint rules, plus Atlas's own checks (below). With no path or `-`, checks a script read from stdin | 1 if it finds anything, 2 if it couldn't check everything |
 
 All three take `--json`. `check` also takes `--manifest <file>`, for paths only. Every command exits 2 on a usage error or a path that doesn't exist. `check` also exits 2 when it couldn't check a file, such as one it can't read or a named file that isn't JS/TS or HTML (it lists them on stderr), when it found no JS/TS or HTML files at all, or when the script on stdin is empty or only whitespace. An incomplete check isn't a clean one. `lookup` accepts names as code writes them, such as `figma.loadFontAsync()` or `selection[0].fills`.
@@ -39,14 +39,17 @@ All three take `--json`. `check` also takes `--manifest <file>`, for paths only.
 - `[needs-load-all-pages]`: under `dynamic-page`, a call to `figma.root.findAll`, `findOne`, `findAllWithCriteria` or `findWidgetNodesByWidgetId` when no worker file calls `figma.loadAllPagesAsync()`, or for a script on stdin, when the script doesn't. The typings say these need it first, and the plugin that runs a script may not load pages, or may not have finished. One `await figma.loadAllPagesAsync()` at the top of a script also clears field-notes' `[dynamic-page-unloaded-walk]` and `[documentchange-without-loadall]`.
 - `[deprecated-api]`: any other deprecated call, such as `figma.getSlideGrid`. It still works, but has a replacement.
 
-`search` puts warnings under a result when the field notes or the typings know a trap: a field-notes rule about that API and the API its fix uses, an overload that throws under `dynamic-page`, or a call that needs `figma.loadAllPagesAsync()` first. Linked field-notes entries follow, each printed once per answer. Then links to Figma's guide pages on developers.figma.com, from the typings and from a table Atlas keeps (`src/guide-map.ts`), also once per answer. The ranking is rough, so confirm a pick with `lookup`.
+`search` answers with API members, types and field-notes entries in one list, best first. An entry is one line, `field notes:` and its title and link, so a question about a runtime behaviour, such as `hot reload`, can open with the entry that explains it. A type prints like a member: its name, a summary, and its linked entries. `search` puts warnings under a member when the field notes or the typings know a trap: a field-notes rule about that API and the API its fix uses, an overload that throws under `dynamic-page`, or a call that needs `figma.loadAllPagesAsync()` first. Linked field-notes entries follow, each printed once per answer, and not at all when the entry is itself a result. Then links to Figma's guide pages on developers.figma.com, from the typings and from a table Atlas keeps (`src/guide-map.ts`), also once per answer. With `--json`, every result has a `kind`: a `member` or `type` has `summary`, `warnings`, `notes` and `guides` (a type's warnings and guides are empty), and an `entry` has `key`, `kind`, `score`, `title` and `url`. The ranking is rough, so confirm a pick with `lookup`.
 
 ```
 $ toko-atlas search bind a variable to a fill color
+field notes: Paint variable bindings cannot use node.setBoundVariable('fills', variable): https://github.com/…
+field notes: Binding a stroke or fill again to the same variable keeps the colour passed in: https://github.com/…
+VariableBindableColorStopField  'color'
 SceneNodeMixin.setBoundVariable  Binds the provided `field` on this node to the given variable. …
   ! field-notes rule paint-bound-variable is about this API; its fix uses VariablesAPI.setBoundVariableForPaint
   ! an overload throws under dynamic-page: setBoundVariable( field: …, variableId: string | null, ): void
-  - field notes: Paint variable bindings cannot use node.setBoundVariable('fills', variable): https://github.com/…
+  - field notes: Passing an id instead of the variable or collection throws under documentAccess: "dynamic-page": https://github.com/…
   - guide: https://developers.figma.com/docs/plugins/working-with-variables
 …
 VariablesAPI.setBoundVariableForPaint  Helper function to bind a variable to a {@link SolidPaint}.
@@ -74,14 +77,14 @@ For Claude Desktop, Cursor and other clients, add it to the client's MCP configu
 ```
 
 - `atlas_lookup`: `names`, 1 to 20 API names. Answers as `lookup` does.
-- `atlas_search`: `question`, in plain words. Answers as `search` does, warnings included.
+- `atlas_search`: `question`, in plain words. Answers as `search` does: members, types and field-notes entries, warnings included.
 - `atlas_check`: `code`, a script as sent to `figma_execute`, or `path`, a plugin folder or files, with an optional `manifest`. Use absolute paths: relative ones start from the server's working directory. It gives the same findings as `check`, then a closing line, since a tool result has no exit code: "No findings in …" when clean, or that the check is incomplete and why.
 
 The server also sends instructions, which many clients show the agent when a session starts: run `atlas_check` on a script before sending it to `figma_execute` or another Figma bridge. The tools only read. Input a tool can't use comes back as an error result; findings never do.
 
 ## Logging what agents ask (optional)
 
-Set `TOKO_ATLAS_LOG` to a file path, and each command or tool call appends one JSON line to it: the `search` question and its results, each `lookup` name and what it resolved to, and `check`'s finding ids and lines. It never records a checked script's code or file paths. Each line's `via` says whether it came from the command line or the MCP server. It's off by default, and a log that can't be written never changes a command's result. Real questions from this log become stage 2's search tests.
+Set `TOKO_ATLAS_LOG` to a file path, and each command or tool call appends one JSON line to it: the `search` question and its results, each `lookup` name and what it resolved to, and `check`'s finding ids and lines. It never records a checked script's code or file paths. Each line's `via` says whether it came from the command line or the MCP server. It's off by default, and a log that can't be written never changes a command's result. Real questions from this log are among `search`'s tests, in `test/data/search-questions.json`.
 
 ```bash
 export TOKO_ATLAS_LOG="$HOME/.toko-atlas/usage.jsonl"

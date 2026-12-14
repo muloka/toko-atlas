@@ -45,9 +45,9 @@ export function createServer(): McpServer {
     "atlas_search",
     {
       description:
-        'Find Figma Plugin API members for a task in plain words, such as "bind a variable to a fill color". Returns up ' +
-        "to 5 candidates, with warnings from the field notes and links to Figma's guide pages. The ranking is rough, so confirm your pick with atlas_lookup " +
-        "before using it.",
+        "Find Figma Plugin API members, types and field-notes entries for a task or a runtime behaviour in plain words, " +
+        'such as "bind a variable to a fill color". Returns up to 7 results, best first, with warnings and guide links. ' +
+        "Confirm a pick with atlas_lookup before using it.",
       inputSchema: z.object({
         question: z.string().trim().min(1).describe("What you want to do, in plain words"),
       }),
