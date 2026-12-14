@@ -1171,7 +1171,6 @@
   {
    "question": "add a link to text",
    "right": [
-    "NonResizableTextMixin.setRangeHyperlink",
     "BaseNonResizableTextMixin.setRangeHyperlink"
    ]
   },

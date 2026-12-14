@@ -19,7 +19,7 @@ const CASES: [string, string[]][] = [
   ["create image from bytes", ["PluginAPI.createImage"]],
   ["list local variables", ["VariablesAPI.getLocalVariablesAsync"]],
   ["spacing between auto layout children", ["AutoLayoutMixin.itemSpacing"]],
-  ["add a link to text", ["NonResizableTextMixin.setRangeHyperlink", "BaseNonResizableTextMixin.setRangeHyperlink"]],
+  ["add a link to text", ["BaseNonResizableTextMixin.setRangeHyperlink"]],
   ["instance component properties", ["InstanceNode.setProperties", "InstanceNode.componentProperties"]],
   ["load all pages", ["PluginAPI.loadAllPagesAsync"]],
 ];

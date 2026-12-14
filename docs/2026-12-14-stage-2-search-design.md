@@ -1,6 +1,6 @@
 # Stage 2: search the field notes, design
 
-*Written 2026-12-14. That day Louis decided three things: results are ordered in one list sorted by score; stage 2 keeps the scope below, so part 3 of #6 stays open; and the 13 real questions from Louis's usage log become public test data. Every number and pass bar here comes from the reference prototype beside this doc, [`2026-12-14-stage-2-search-prototype.mjs`](2026-12-14-stage-2-search-prototype.mjs), run on the question sets in [`2026-12-14-stage-2-search-questions.json`](2026-12-14-stage-2-search-questions.json). The calls marked **(my call)** are Claude's, for Louis to check.*
+*Written 2026-12-14. That day Louis decided three things: results are ordered in one list sorted by score; stage 2 keeps the scope below, so part 3 of #6 stays open; and the 13 real questions from Louis's usage log become public test data. Every number and pass bar here comes from the reference prototype beside this doc, [`2026-12-14-stage-2-search-prototype.mjs`](2026-12-14-stage-2-search-prototype.mjs), run on the question sets in [`test/data/search-questions.json`](../test/data/search-questions.json). The calls marked **(my call)** are Claude's, for Louis to check.*
 
 ## Why
 
@@ -149,7 +149,7 @@ Each result gets a `kind`: `"member"`, `"type"` or `"entry"`. Members keep today
 
 ### Tests and pass bars
 
-The question sets move from `docs/2026-12-14-stage-2-search-questions.json` into the test data. A new test runs every set and holds these bars, which are the prototype's numbers:
+The question sets moved from `docs/2026-12-14-stage-2-search-questions.json` into the test data, as `test/data/search-questions.json`. A new test runs every set and holds these bars, which are the prototype's numbers:
 
 | Set | Bar (today's numbers) |
 |---|---|

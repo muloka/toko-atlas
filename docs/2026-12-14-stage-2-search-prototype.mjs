@@ -4,7 +4,7 @@
 //
 // Run from the repo root after `npm run build`, with the usage log off:
 //   env -u TOKO_ATLAS_LOG node docs/2026-12-14-stage-2-search-prototype.mjs
-// It only reads data/api-index.json, the questions file beside it, and notesFor from dist/src/notes.js. It has its
+// It only reads data/api-index.json, test/data/search-questions.json, and notesFor from dist/src/notes.js. It has its
 // own copy of the member records, so it keeps giving the design's numbers while stage 2 changes src/. The shipped
 // (0.8.2) numbers in the design doc came from an earlier run of it against 0.8.2's search().
 import { readFileSync } from "node:fs";
@@ -12,7 +12,7 @@ import MiniSearch from "minisearch";
 
 const ROOT = new URL("..", import.meta.url);
 const index = JSON.parse(readFileSync(new URL("data/api-index.json", ROOT), "utf8"));
-const Q = JSON.parse(readFileSync(new URL("2026-12-14-stage-2-search-questions.json", import.meta.url), "utf8"));
+const Q = JSON.parse(readFileSync(new URL("test/data/search-questions.json", ROOT), "utf8"));
 const { notesFor } = await import(new URL("dist/src/notes.js", ROOT));
 
 // ---------- records ----------
