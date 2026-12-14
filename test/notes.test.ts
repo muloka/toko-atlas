@@ -77,8 +77,8 @@ test("every rule's note#entry is a parsed entry anchor", () => {
   for (const r of rules) assert.ok(anchors.has(`${r.note}#${r.entry}`), `${r.note}#${r.entry}`);
 });
 
-test("112 entries across 14 note files (field-notes v5.17.0)", () => {
-  assert.equal(index.notes.length, 112);
+test("115 entries across 14 note files (field-notes v5.20.2)", () => {
+  assert.equal(index.notes.length, 115);
   assert.equal(new Set(index.notes.map((e) => e.note)).size, 14);
 });
 
@@ -200,7 +200,7 @@ test("entryLinks rejects a name the typings don't have, naming the entry and the
   }
 });
 
-test("figma.clientStorage itself carries its quota and sharing entries (field-notes v5.17.0)", () => {
+test("figma.clientStorage itself carries its quota and sharing entries (field-notes v5.20.2)", () => {
   const entries = refsOf("PluginAPI.clientStorage").map((n) => n.entry);
   assert.ok(entries.some((e) => e.startsWith("figmaclientstorage-has-a-5-mb-quota")), entries.join(", "));
   assert.ok(entries.includes("figmaclientstorage-is-shared-across-files-for-the-same-plugin"), entries.join(", "));
@@ -259,4 +259,23 @@ test("v5.14.0 and v5.16.0's eight entries reach the members they're about", () =
 test("on another node's type, the frame-bound-slot entry is labelled (about FrameNode)", () => {
   const n = refsOf("StickyNode.type").find((e) => e.entry.startsWith("a-frame-bound-to-a-slot-property-becomes-a-slot"));
   assert.deepEqual(n?.on, ["FrameNode"]);
+});
+
+test("v5.18.0–v5.20.0's three entries reach the members they're about", () => {
+  const has = (key: string, prefix: string) => {
+    const entries = refsOf(key).map((n) => n.entry);
+    assert.ok(entries.some((e) => e.startsWith(prefix)), `${key}: ${entries.join(", ")}`);
+  };
+  has("ChildrenMixin.children", "reading-children-on-a-page-the-plugin-hasnt-loaded");
+  has("PageNode.loadAsync", "reading-children-on-a-page-the-plugin-hasnt-loaded");
+  has("PluginAPI.loadAllPagesAsync", "reading-children-on-a-page-the-plugin-hasnt-loaded");
+  has("DropShadowEffect.spread", "a-shadows-spread-is-drawn-only-on-rectangles");
+  has("InnerShadowEffect.spread", "a-shadows-spread-is-drawn-only-on-rectangles");
+  has("VariablesAPI.setBoundVariableForEffect", "binding-a-shadows-colour-again-to-the-same-variable");
+  has("BlendMixin.setEffectStyleIdAsync", "shadows-stack-in-array-order");
+});
+
+test("on a frame's children, the unloaded-page entry is labelled (about PageNode)", () => {
+  const n = refsOf("ChildrenMixin.children").find((e) => e.entry.startsWith("reading-children-on-a-page-the-plugin-hasnt-loaded"));
+  assert.deepEqual(n?.on, ["PageNode"]);
 });
