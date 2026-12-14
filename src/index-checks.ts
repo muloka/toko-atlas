@@ -51,8 +51,10 @@ function fullyDeprecatedMethods(index: ApiIndex): Map<string, string[]> {
 export interface IndexCheckOptions {
   /** The manifest has "documentAccess": "dynamic-page" (or there's no manifest). */
   dynamicPage: boolean;
-  /** Pages are loaded: worker code calls loadAllPagesAsync, or a host plugin runs the script. */
+  /** Pages are loaded: worker code calls loadAllPagesAsync (on stdin, the script itself). */
   pagesLoaded: boolean;
+  /** The code is one script from stdin, not a plugin folder's files. */
+  script?: boolean;
 }
 
 /** The finding for a fully deprecated API: throws-under-dynamic-page when it will throw here, else deprecated-api. */
@@ -112,7 +114,7 @@ export function indexFindings(chunk: Chunk, index: ApiIndex, opts: IndexCheckOpt
           line: lineAt(offset),
           message:
             `\`${parts.join(".")}\` needs \`await figma.loadAllPagesAsync()\` first when the manifest has "documentAccess": "dynamic-page" ` +
-            `(@figma/plugin-typings ${typings}), and no worker file here calls it.`,
+            `(@figma/plugin-typings ${typings}), and ${opts.script ? "the script doesn't call it" : "no worker file here calls it"}.`,
           api: hit.key,
         });
       }

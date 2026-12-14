@@ -123,8 +123,27 @@ test("findAll on a page or a frame isn't DocumentNode's, so it needs nothing", (
   assert.deepEqual(folderFindings(plugin({ "code.js": "figma.currentPage.findAll();\nframe.findAll();\n" })), []);
 });
 
-test("a script on stdin gets no needs-load-all-pages finding: its host plugin decides whether pages are loaded", () => {
-  assert.deepEqual(pairs(FIND_ALL), []);
+test("a script on stdin gets needs-load-all-pages unless it calls loadAllPagesAsync itself (#9)", () => {
+  const [f] = code(FIND_ALL);
+  assert.deepEqual([f?.line, f?.id, f?.api], [1, "index-needs-load-all-pages", "DocumentNode.findAll"]);
+  assert.ok(f!.message.endsWith("and the script doesn't call it."), f!.message);
+  assert.deepEqual(pairs("await figma.loadAllPagesAsync();\n" + FIND_ALL), []);
+  assert.deepEqual(pairs("// await figma.loadAllPagesAsync();\n" + FIND_ALL), [[2, "index-needs-load-all-pages"]]);
+  assert.deepEqual(pairs(FIND_ALL, { dynamicPage: false }), []);
+});
+
+test("on stdin, one loadAllPagesAsync call clears all three unloaded-page findings (#9)", () => {
+  const script = [
+    "figma.on('documentchange', () => {});",
+    "for (const page of figma.root.children) console.log(page.children.length);",
+    FIND_ALL,
+  ].join("\n");
+  assert.deepEqual(pairs(script), [
+    [1, "documentchange-without-loadall"],
+    [2, "unloaded-page-walk-for-of"],
+    [3, "index-needs-load-all-pages"],
+  ]);
+  assert.deepEqual(pairs("await figma.loadAllPagesAsync();\n" + script), []);
 });
 
 test("a deprecated method is found through any receiver", () => {

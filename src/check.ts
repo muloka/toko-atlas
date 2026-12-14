@@ -35,12 +35,14 @@ export function check(input: CheckInput, opts: LintOptions = {}): CheckResult {
   // A field-notes finding about the same API on the same line says it better, with the live-verified fix.
   const covered = new Set(fieldNotes.flatMap((f) => (API_MAP[f.id] ?? []).map((e) => `${f.path}\0${f.line}\0${e.api}`)));
   const dynamicPage = opts.dynamicPage ?? collected.dynamicPage;
-  // A script on stdin runs inside a host plugin (figma_execute), and the host decides whether pages are loaded.
-  const pagesLoaded =
-    input.kind === "code" ||
-    collected.projectFiles.some((f) => roleApplies("worker", f.role) && LOAD_ALL_PAGES.test(scanText(f.text, "noComments")));
+  // A script on stdin counts only its own call, like field-notes' loadAllPagesAsync guards: the host plugin may not
+  // load pages, or may not have finished (#9).
+  const pagesLoaded = collected.projectFiles.some(
+    (f) => roleApplies("worker", f.role) && LOAD_ALL_PAGES.test(scanText(f.text, "noComments")),
+  );
+  const script = input.kind === "code";
   const typings = collected.chunks
-    .flatMap((chunk) => indexFindings(chunk, index, { dynamicPage, pagesLoaded }))
+    .flatMap((chunk) => indexFindings(chunk, index, { dynamicPage, pagesLoaded, script }))
     .filter((f) => !covered.has(`${f.path}\0${f.line}\0${f.api}`));
 
   const syntax = input.kind === "code" ? syntaxFinding(collected.chunks[0]!.text) : null;
