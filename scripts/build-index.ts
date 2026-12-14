@@ -159,7 +159,9 @@ writeFileSync(dataPath("api-index.json"), json);
 
 // The search index, prebuilt so search() only loads it.
 const searchIndex = new MiniSearch<SearchRecord>(SEARCH_OPTIONS);
-searchIndex.addAll(searchRecords(index));
+const records = searchRecords(index);
+searchIndex.addAll(records);
+const recordCount = (kind: SearchRecord["kind"]) => records.filter((r) => r.kind === kind).length;
 const searchJson = JSON.stringify(searchIndex);
 writeFileSync(dataPath("search-index.json"), searchJson);
 
@@ -171,5 +173,6 @@ console.log(
     `${declList.length} declarations (${declList.filter((d) => d.deprecated).length} deprecated), ` +
     `${notes.length} note entries linked to ${declList.filter((d) => d.notes).length} declarations ` +
     `and ${Object.values(types).filter((t) => t.notes).length} types, ` +
-    `${Math.round(json.length / 1024)} KB; data/search-index.json ${Math.round(searchJson.length / 1024)} KB`,
+    `${Math.round(json.length / 1024)} KB; data/search-index.json ${Math.round(searchJson.length / 1024)} KB: ` +
+    `${recordCount("member")} members, ${recordCount("type")} types and ${recordCount("entry")} entries`,
 );

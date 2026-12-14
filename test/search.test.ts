@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import MiniSearch from "minisearch";
 import { loadIndex } from "../src/index/load.ts";
 import { entryKey, noteUrl } from "../src/notes.ts";
-import { describeHits, search, summaryLine, typeSummary } from "../src/search.ts";
+import { describeHits, search, searchWith, summaryLine, typeSummary } from "../src/search.ts";
 import { SEARCH_OPTIONS, searchRecords, type SearchRecord } from "../src/search-options.ts";
 
 // Question → acceptable answers, copied from spikes/00-index-prototype/search-eval.mjs.
@@ -28,7 +28,9 @@ test("search does at least as well as spike 00: 9 first, 13 in the top three", (
   let top1 = 0;
   let top3 = 0;
   for (const [question, want] of CASES) {
-    const rank = search(question).findIndex((h) => want.includes(h.key));
+    const rank = search(question)
+      .filter((h) => h.kind !== "entry")
+      .findIndex((h) => want.includes(h.key));
     if (rank === 0) top1++;
     if (rank >= 0 && rank < 3) top3++;
   }
@@ -36,26 +38,68 @@ test("search does at least as well as spike 00: 9 first, 13 in the top three", (
   assert.ok(top3 >= 13, `top3 ${top3}`);
 });
 
-test("the prebuilt index answers like a fresh one: the same keys, and scores equal to 1e-9", () => {
+test("the prebuilt index answers like a fresh one: the same keys and kinds, and scores equal to 1e-9", () => {
   const fresh = new MiniSearch<SearchRecord>(SEARCH_OPTIONS);
   fresh.addAll(searchRecords(loadIndex()));
-  for (const [question] of CASES) {
-    const expected = fresh
-      .search(question)
-      .filter((h) => !h.deprecated)
-      .slice(0, 5)
-      .map((h) => ({ key: h.id as string, score: h.score }));
+  for (const question of [...CASES.map(([q]) => q), "hot reload"]) {
+    const expected = searchWith(fresh, question);
     const actual = search(question);
-    assert.deepEqual(actual.map((h) => h.key), expected.map((h) => h.key), question);
+    assert.deepEqual(actual.map((h) => [h.key, h.kind]), expected.map((h) => [h.key, h.kind]), question);
     // A loaded index's scores can differ from a fresh one's in the last bits (seen: 3e-14).
     actual.forEach((h, i) => assert.ok(Math.abs(h.score - expected[i]!.score) <= 1e-9 * expected[i]!.score, `${question}: ${h.key}`));
   }
 });
 
-test("search drops deprecated members and honours the limit", () => {
-  const hits = search("get node by id", 10);
+test("search drops deprecated members and honours the limits", () => {
+  const hits = search("get node by id", { api: 10, entries: 0 });
   assert.equal(hits.length, 10);
-  assert.ok(!hits.some((h) => loadIndex().decls[h.key]!.deprecated), hits.map((h) => h.key).join(", "));
+  assert.ok(!hits.some((h) => h.kind === "entry"), hits.map((h) => h.key).join(", "));
+  assert.ok(!hits.some((h) => loadIndex().decls[h.key]?.deprecated), hits.map((h) => h.key).join(", "));
+});
+
+test("searchRecords adds members, then types, then entries, as the prototype does", () => {
+  const index = loadIndex();
+  const recs = searchRecords(index);
+  const m = Object.keys(index.decls).length;
+  const t = Object.keys(index.types).length;
+  assert.equal(recs.length, m + t + index.notes.length);
+  assert.ok(recs.slice(0, m).every((r) => r.kind === "member"));
+  assert.ok(recs.slice(m, m + t).every((r) => r.kind === "type"));
+  assert.ok(recs.slice(m + t).every((r) => r.kind === "entry"));
+  assert.equal(recs[m]!.id, Object.keys(index.types)[0]);
+  assert.equal(recs[m + t]!.id, entryKey(index.notes[0]!));
+});
+
+test("record fields: a type's empty owner and doc are present; an entry has no member fields", () => {
+  const recs = searchRecords(loadIndex());
+  const slot = recs.find((r) => r.id === "SlotSettings")!;
+  assert.equal(slot.owner, "");
+  assert.equal(slot.doc, "");
+  const entry = recs.find((r) => r.id.endsWith("#binding-strokeweight-binds-the-four-sides-and-setboundvariablestrokeweight-null-doesnt-unbind-them"))!;
+  assert.equal(entry.title, "Binding stroke Weight binds the four sides, and set Bound Variable('stroke Weight', null) doesn't unbind them");
+  assert.ok(!("member" in entry) && !("owner" in entry) && !("doc" in entry));
+  assert.ok(entry.apis!.includes("Scene Node Mixin set Bound Variable"), entry.apis);
+  assert.ok(!entry.body!.includes("Live-probed") && !entry.body!.includes("**APIs:**"));
+});
+
+test("search keeps the 5 best API results and the 2 best entries, sorted by score", () => {
+  const hits = search("load a font");
+  assert.equal(hits.length, 7);
+  assert.equal(hits.filter((h) => h.kind === "entry").length, 2);
+  assert.equal(hits[0]!.key, "PluginAPI.loadFontAsync");
+  hits.slice(1).forEach((h, i) => assert.ok(h.score <= hits[i]!.score));
+});
+
+test("a bare camelCase name, or a dotted one, finds its member first among API results", () => {
+  const firstApi = (q: string) => search(q).find((h) => h.kind !== "entry")?.key;
+  assert.equal(firstApi("getInstancesAsync"), "ComponentNode.getInstancesAsync");
+  assert.equal(firstApi("PageNode.loadAsync"), "PageNode.loadAsync");
+  assert.equal(firstApi("figma.variables.getVariableByIdAsync"), "VariablesAPI.getVariableByIdAsync");
+});
+
+test("a question of only stop words or punctuation finds nothing", () => {
+  assert.deepEqual(search("how do I"), []);
+  assert.deepEqual(search("?"), []);
 });
 
 // Summaries and warnings on results (#6, parts 1 and 2).

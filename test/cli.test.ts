@@ -120,7 +120,9 @@ test("search shows warnings, and --json gives summaries and warnings", () => {
     /^  ! field-notes rule paint-bound-variable is about this API/m,
   );
   const hits = JSON.parse(run(["search", "--json", "load", "a", "font"]).stdout);
-  assert.ok(hits.every((h: any) => typeof h.summary === "string" && Array.isArray(h.warnings) && Array.isArray(h.notes)));
+  const api = hits.filter((h: any) => h.kind !== "entry");
+  assert.ok(api.length > 0);
+  assert.ok(api.every((h: any) => typeof h.summary === "string" && Array.isArray(h.warnings) && Array.isArray(h.notes)));
   const none = run(["search", "zzqxv"]);
   assert.equal(none.status, 0);
   assert.equal(none.stdout, 'Nothing matches "zzqxv".\n');
@@ -134,8 +136,25 @@ test("lookup --json gives guide URLs once, not slugs on the decl", () => {
 
 test("search --json gives guide URLs on every hit", () => {
   const hits = JSON.parse(run(["search", "--json", "bind", "a", "variable", "to", "a", "fill", "color"]).stdout);
-  assert.ok(hits.every((h: any) => Array.isArray(h.guides)));
-  assert.ok(hits.some((h: any) => h.guides.includes("https://developers.figma.com/docs/plugins/working-with-variables")));
+  const api = hits.filter((h: any) => h.kind !== "entry");
+  assert.ok(api.every((h: any) => Array.isArray(h.guides)));
+  assert.ok(api.some((h: any) => h.guides.includes("https://developers.figma.com/docs/plugins/working-with-variables")));
+});
+
+test("search: an entry can come first, and --json gives an entry exactly key, kind, score, title and url", () => {
+  const key =
+    "notes/sandbox-and-loader.md#development-plugins-re-read-manifestjson-and-their-files-on-every-run-an-open-one-restarts-only-with-hot-reload";
+  const text = run(["search", "hot", "reload"]).stdout;
+  assert.ok(text.startsWith("field notes: Development plugins re-read manifest.json"), text);
+  const [first] = JSON.parse(run(["search", "--json", "hot", "reload"]).stdout);
+  assert.equal(first.key, key);
+  assert.deepEqual(Object.keys(first).sort(), ["key", "kind", "score", "title", "url"]);
+});
+
+test("search on only stop words says nothing matches and exits 0", () => {
+  const r = run(["search", "how", "do", "I"]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout, 'Nothing matches "how do I".\n');
 });
 
 test("usage errors exit 2", () => {
@@ -190,7 +209,8 @@ test("with TOKO_ATLAS_LOG, search logs the question and its results", () => {
   assert.equal(entry.via, "cli");
   assert.equal(entry.question, "load a font");
   assert.equal(entry.results[0], "PluginAPI.loadFontAsync");
-  assert.equal(entry.results.length, 5);
+  assert.equal(entry.results.length, 7);
+  assert.ok(entry.results.some((k: string) => k.startsWith("notes/")), entry.results.join(", "));
   assert.equal(entry.typings, "1.143.0");
   assert.ok(!Number.isNaN(Date.parse(entry.time)));
 });

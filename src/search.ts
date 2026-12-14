@@ -4,7 +4,7 @@ import { guideUrl } from "./guide-map.ts";
 import { loadSearchIndex } from "./index/load.ts";
 import type { ApiIndex, Decl, NoteRef, TypeInfo } from "./index/types.ts";
 import { entryKey, notesFor, noteUrl } from "./notes.ts";
-import { SEARCH_OPTIONS, type SearchRecord } from "./search-options.ts";
+import { SEARCH_OPTIONS, words, type SearchRecord } from "./search-options.ts";
 
 /** What a result is: an API member, a type, or a field-notes entry. */
 export type ResultKind = "member" | "type" | "entry";
@@ -43,16 +43,28 @@ export interface EntryResult extends SearchHit {
 
 export type SearchResult = ApiResult | EntryResult;
 
+/** How many results to keep: members and types together (default 5), and field-notes entries (default 2). */
+export interface SearchLimits {
+  api?: number;
+  entries?: number;
+}
+
+/**
+ * Members, types and field-notes entries for a plain-language question, from one query: deprecated ones left out,
+ * the best members or types and the best entries kept, then all of them sorted by score, best first.
+ */
+export function searchWith(engine: MiniSearch<SearchRecord>, question: string, { api = 5, entries = 2 }: SearchLimits = {}): SearchHit[] {
+  const hits = engine.search(words(question)).filter((h) => !h.deprecated);
+  const kept = [...hits.filter((h) => h.kind !== "entry").slice(0, api), ...hits.filter((h) => h.kind === "entry").slice(0, entries)];
+  return kept.sort((a, b) => b.score - a.score).map((h) => ({ key: h.id as string, kind: h.kind as ResultKind, score: h.score }));
+}
+
 let engine: MiniSearch<SearchRecord> | undefined;
 
-/** API members for a plain-language question, best first, deprecated ones left out. */
-export function search(question: string, limit = 5): SearchHit[] {
+/** searchWith on the prebuilt index, loaded on first use. */
+export function search(question: string, limits?: SearchLimits): SearchHit[] {
   engine ??= MiniSearch.loadJSON<SearchRecord>(loadSearchIndex(), SEARCH_OPTIONS);
-  return engine
-    .search(question)
-    .filter((h) => !h.deprecated)
-    .slice(0, limit)
-    .map((h) => ({ key: h.id as string, kind: "member" as const, score: h.score }));
+  return searchWith(engine, question, limits);
 }
 
 const MAX_SUMMARY = 100;
