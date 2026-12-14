@@ -4,15 +4,15 @@
 //
 // Run from the repo root after `npm run build`, with the usage log off:
 //   env -u TOKO_ATLAS_LOG node docs/2026-12-14-stage-2-search-prototype.mjs
-// It only reads: data/api-index.json, the questions file beside it, and the built dist/src modules.
+// It only reads data/api-index.json, the questions file beside it, and notesFor from dist/src/notes.js. It has its
+// own copy of the member records, so it keeps giving the design's numbers while stage 2 changes src/. The shipped
+// (0.8.2) numbers in the design doc came from an earlier run of it against 0.8.2's search().
 import { readFileSync } from "node:fs";
 import MiniSearch from "minisearch";
 
 const ROOT = new URL("..", import.meta.url);
 const index = JSON.parse(readFileSync(new URL("data/api-index.json", ROOT), "utf8"));
 const Q = JSON.parse(readFileSync(new URL("2026-12-14-stage-2-search-questions.json", import.meta.url), "utf8"));
-const { search: shippedSearch } = await import(new URL("dist/src/search.js", ROOT));
-const { searchRecords } = await import(new URL("dist/src/search-options.js", ROOT));
 const { notesFor } = await import(new URL("dist/src/notes.js", ROOT));
 
 // ---------- records ----------
@@ -25,8 +25,11 @@ const words = (s) => s.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)(
 const clean = (s) => s.replace(/`/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
 const entryKey = (n) => `${n.note}#${n.entry}`;
 
-// Members: exactly as shipped (member, owner, doc), plus kind. No title, apis or body.
-const members = searchRecords(index).map((r) => ({ ...r, kind: "member" }));
+// Members: exactly as 0.8.2's searchRecords builds them (member, owner, doc), plus kind. No title, apis or body.
+const members = Object.entries(index.decls).map(([key, d]) => {
+  const dot = key.indexOf(".");
+  return { id: key, member: words(key.slice(dot + 1)), owner: words(key.slice(0, dot)), doc: d.doc.slice(0, 600), deprecated: !!d.deprecated, kind: "member" };
+});
 // Types: id is the type name. owner is "" and doc is "" when the type has no doc text.
 const types = Object.entries(index.types).map(([name, t]) => ({
   id: name,
@@ -90,7 +93,6 @@ function reading(results, trim) {
 
 // ---------- scores ----------
 const VARIANTS = {
-  shipped: { all: (q) => shippedSearch(q).map((h) => h.key), api: (q) => shippedSearch(q).map((h) => h.key), trim: false },
   design: { all: (q) => search(q).all, api: (q) => search(q).api, trim: true },
 };
 const frac = (n, d) => `${n}/${d} (${Math.round((100 * n) / d)}%)`;
