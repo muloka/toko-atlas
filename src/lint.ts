@@ -1,4 +1,4 @@
-// field-notes' rules over collected files: lint_paths in field-notes v5.20.2 scripts/lint_plugin.py.
+// field-notes' rules over collected files: lint_paths in field-notes v5.20.4 scripts/lint_plugin.py.
 import { collect, type Collected } from "./files.ts";
 import { runRules } from "./rules/run.ts";
 import type { CompiledRule } from "./rules/types.ts";

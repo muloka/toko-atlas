@@ -146,6 +146,20 @@ test("on stdin, one loadAllPagesAsync call clears all three unloaded-page findin
   assert.deepEqual(pairs("await figma.loadAllPagesAsync();\n" + script), []);
 });
 
+test("a style id copied into a plain object isn't a style-ID write, but one on a node is (#8)", () => {
+  const script = [
+    "const out = {};",
+    "const node = await figma.getNodeByIdAsync('1:2');",
+    'if (node && node.type === "TEXT") {',
+    "  out.textStyleId = node.textStyleId;",
+    "  out.fillStyleId = node.fillStyleId;",
+    "}",
+    "node.textStyleId = 'S:1';",
+    "return out;",
+  ].join("\n");
+  assert.deepEqual(pairs(script), [[7, "sync-style-id-assign"]]);
+});
+
 test("a deprecated method is found through any receiver", () => {
   const found = code("const all = await vars.getLocalVariableCollections();", { dynamicPage: false });
   assert.deepEqual(found.map((f) => [f.id, f.api]), [["index-deprecated-member", "VariablesAPI.getLocalVariableCollections"]]);
