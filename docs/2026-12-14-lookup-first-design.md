@@ -2,6 +2,8 @@
 
 *Written 2026-12-14. Louis decided that day: lookup-first ships in 0.9.1 on its own, it covers members and types, and it's built as a step after ranking (approach a below). Gemini 4 Neon reviewed the first draft the same day; its points are folded in below. Calls marked **(my call)** are Claude's, for Louis to check.*
 
+*Step 1 changed the same day, after the build's final review: a word before a parenthetical, and every word of a snippet in backticks, had pulled up unrelated members. The numbers under Measured hold with the change.*
+
 ## Why
 
 Search can't find some members by their own name. Its ignored-word list ("on", "a", "from", "to" …) applies to member names, so `figma.on`, `figma.ui.on`, `PageNode.on`, `RGBA.a` and five more have nothing left to match. A full name isn't always first either. In 0.9.0, 973 of 1,228 live members and 259 of 391 types come first among API results for their own name.
@@ -36,11 +38,11 @@ Search can't find some members by their own name. Its ignored-word list ("on", "
 
 ### 1. Find the code names in the question, in the order they appear **(my call)**
 
-- **Inside backticks,** every name counts. `` `await figma.loadAllPagesAsync()` `` gives `figma.loadAllPagesAsync`.
+- **Inside backticks,** a span that is one name counts whole, such as `` `from` ``. A longer span, such as a pasted snippet, is read like the rest of the question, so `` `await figma.loadAllPagesAsync()` `` gives `figma.loadAllPagesAsync`.
 - **Outside backticks,** a name counts when it is any of these:
   - a dotted name, with `?.` and `[…]` allowed, read without any call. For example `figma.ui.on`, `selection[0].fills`, or `figma.on('run')` read as `figma.on`;
   - a word with a case change inside it, such as `getNodeById` or `FontName`;
-  - a word followed by `(`, such as `flatten()`;
+  - a word directly followed by `(`, such as `flatten()`. A word before a parenthetical, as in "spacing (gap)", doesn't count;
   - an all-capitals word that is exactly a type's name, such as `RGBA` or `UIAPI`;
   - the whole question, when it's one word, ignoring trailing punctuation, such as "RGBA?".
 - A plain word in a sentence never counts, even capitalised. "Variable binding on text" doesn't pull up the `Variable` type.

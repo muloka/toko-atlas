@@ -231,6 +231,8 @@ README.md, package.json, package-lock.json   Task 2
 
 The scratch run behind the design's numbers used this. `index` is the `ApiIndex`, and `lookup` is `src/lookup.ts`'s.
 
+The final review found two false promotions in it, and the build narrows `codeNames`: a backticked span counts whole only when it is one name (a longer one is read like the rest of the question), and a call needs `(` right after the name. The design's numbers hold with the change.
+
 ```js
 const CHAIN = /[A-Za-z_$][\w$]*(?:(?:\?\.|\.)[A-Za-z_$][\w$]*|\[[^\]]*\])*/g;
 const hasCase = (t) => /[a-z0-9][A-Z]/.test(t);

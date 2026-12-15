@@ -14,25 +14,37 @@ export interface NamedHit {
 const CHAIN = /[A-Za-z_$][\w$]*(?:(?:\?\.|\.)[A-Za-z_$][\w$]*|\[[^\]]*\])*/g;
 const hasCaseChange = (name: string) => /[a-z0-9][A-Z]/.test(name);
 
-/**
- * The code names in a question, as written, in question order. Inside backticks every name counts. Outside them, a
- * name counts when it's dotted, has a case change inside it, is followed by `(`, or is an all-capitals type name; and
- * a one-word question counts whole. A plain word never counts, even capitalised.
- */
-export function codeNames(index: ApiIndex, question: string): string[] {
+const ONE_NAME = new RegExp(`^${CHAIN.source}$`);
+
+/** The names in text that look like code: dotted, a case change inside, directly followed by `(`, or an all-capitals type name. */
+function codeLike(index: ApiIndex, text: string): string[] {
   const names: string[] = [];
-  for (const quoted of question.matchAll(/`([^`]+)`/g)) for (const c of quoted[1]!.matchAll(CHAIN)) names.push(c[0]);
-  const outside = question.replace(/`[^`]+`/g, " ");
-  const whole = outside.trim().replace(/[?.!,:;]+$/, "");
-  if (!names.length && /^[A-Za-z_$][\w$]*$/.test(whole)) return [whole];
-  for (const c of outside.matchAll(CHAIN)) {
+  for (const c of text.matchAll(CHAIN)) {
     const name = c[0];
     const dotted = /[.[]/.test(name);
-    const call = /^\s*\(/.test(outside.slice(c.index + name.length));
+    const call = text[c.index + name.length] === "(";
     const capsType = /^[A-Z][A-Z0-9]+$/.test(name) && Object.hasOwn(index.types, name);
     if (dotted || hasCaseChange(name) || call || capsType) names.push(name);
   }
   return names;
+}
+
+/**
+ * The code names in a question, as written: backticked ones first, then the rest, each in question order. A backticked
+ * span that is one name counts whole, such as `from`; a longer one, such as a pasted snippet, is read like the rest of
+ * the question. There a name counts when it looks like code (codeLike), and a one-word question counts whole. A plain
+ * word never counts, even capitalised or before a parenthetical.
+ */
+export function codeNames(index: ApiIndex, question: string): string[] {
+  const names: string[] = [];
+  for (const quoted of question.matchAll(/`([^`]+)`/g)) {
+    const span = quoted[1]!.trim();
+    names.push(...(ONE_NAME.test(span) ? [span] : codeLike(index, span)));
+  }
+  const outside = question.replace(/`[^`]+`/g, " ");
+  const whole = outside.trim().replace(/[?.!,:;]+$/, "");
+  if (!names.length && /^[A-Za-z_$][\w$]*$/.test(whole)) return [whole];
+  return [...names, ...codeLike(index, outside)];
 }
 
 /**

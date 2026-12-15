@@ -13,7 +13,9 @@ const namedKeys = (q: string) => search(q).filter((h) => h.named).map((h) => h.k
 test("codeNames reads code names in question order, and never a plain word", () => {
   const cases: [string, string[]][] = [
     ["my figma.on('run') handler never fires", ["figma.on"]],
-    ["`await figma.loadAllPagesAsync()`", ["await", "figma.loadAllPagesAsync"]],
+    ["`await figma.loadAllPagesAsync()`", ["figma.loadAllPagesAsync"]],
+    ["surrogate `from`", ["from"]],
+    ["`figma.on('close', () => {})`", ["figma.on"]],
     ["selection[0]?.fills is mixed", ["selection[0]?.fills"]],
     ["why does flatten() destroy input nodes", ["flatten"]],
     ["use getNodeById", ["getNodeById"]],
@@ -22,6 +24,7 @@ test("codeNames reads code names in question order, and never a plain word", () 
     ["RGBA?", ["RGBA"]],
     ["flatten", ["flatten"]],
     ["Variable binding on text", []],
+    ["set auto layout spacing (gap) between children", []],
     ["How do I use figma.on?", ["figma.on"]],
     ["figma.ui.on, figma.ui.off.", ["figma.ui.on", "figma.ui.off"]],
   ];
@@ -82,6 +85,22 @@ test("words that only look like code name nothing they don't mean", () => {
     ["`fontname`", []],
     ["node.bounds vs absoluteBoundingBox", ["DimensionAndPositionMixin.absoluteBoundingBox"]],
     ["fontName returns figma.mixed", ["PluginAPI.mixed"]],
+  ];
+  for (const [question, keys] of cases) assert.deepEqual(namedKeys(question), keys, question);
+});
+
+test("a plain word before a parenthetical isn't a call", () => {
+  for (const q of ["set auto layout spacing (gap) between children", "add a text link (hyperlink) to a range", "plugin throws error (not a function)"]) {
+    assert.deepEqual(namedKeys(q), [], q);
+  }
+});
+
+test("a snippet in backticks is read like code outside them, not word by word", () => {
+  const cases: [string, string[]][] = [
+    ["`try { await figma.loadFontAsync(font) } catch (error) { figma.notify(String(error)) }`", ["PluginAPI.loadFontAsync", "PluginAPI.notify"]],
+    ["why does `for (const item of items) {…}` throw", []],
+    ["`figma.on('close', () => {})`", ["PluginAPI.on"]],
+    ["`figma.ui.postMessage({ type: 'done', code })`", ["UIAPI.postMessage"]],
   ];
   for (const [question, keys] of cases) assert.deepEqual(namedKeys(question), keys, question);
 });
