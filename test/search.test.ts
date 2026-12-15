@@ -4,6 +4,7 @@ import MiniSearch from "minisearch";
 import { loadIndex } from "../src/index/load.ts";
 import { entryKey, noteUrl } from "../src/notes.ts";
 import { describeHits, search, searchWith, summaryLine, typeSummary } from "../src/search.ts";
+import { namedFirst } from "../src/search-names.ts";
 import { SEARCH_OPTIONS, searchRecords, type SearchRecord } from "../src/search-options.ts";
 
 // Question → acceptable answers, copied from spikes/00-index-prototype/search-eval.mjs.
@@ -41,8 +42,8 @@ test("search does at least as well as spike 00: 9 first, 13 in the top three", (
 test("the prebuilt index answers like a fresh one: the same keys and kinds, and scores equal to 1e-9", () => {
   const fresh = new MiniSearch<SearchRecord>(SEARCH_OPTIONS);
   fresh.addAll(searchRecords(loadIndex()));
-  for (const question of [...CASES.map(([q]) => q), "hot reload"]) {
-    const expected = searchWith(fresh, question);
+  for (const question of [...CASES.map(([q]) => q), "hot reload", "figma.on and figma.off"]) {
+    const expected = namedFirst(loadIndex(), question, searchWith(fresh, question));
     const actual = search(question);
     assert.deepEqual(actual.map((h) => [h.key, h.kind]), expected.map((h) => [h.key, h.kind]), question);
     // A loaded index's scores can differ from a fresh one's in the last bits (seen: 3e-14).

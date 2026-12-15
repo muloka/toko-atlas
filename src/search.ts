@@ -1,9 +1,10 @@
 import MiniSearch from "minisearch";
 import { API_MAP } from "./api-map.ts";
 import { guideUrl } from "./guide-map.ts";
-import { loadSearchIndex } from "./index/load.ts";
+import { loadIndex, loadSearchIndex } from "./index/load.ts";
 import type { ApiIndex, Decl, NoteRef, TypeInfo } from "./index/types.ts";
 import { entryKey, notesFor, noteUrl } from "./notes.ts";
+import { namedFirst } from "./search-names.ts";
 import { SEARCH_OPTIONS, words, type SearchRecord } from "./search-options.ts";
 
 /** What a result is: an API member, a type, or a field-notes entry. */
@@ -14,6 +15,8 @@ export interface SearchHit {
   key: string;
   kind: ResultKind;
   score: number;
+  /** Set only on a result the question names in code (see search-names.ts). */
+  named?: true;
 }
 
 /** A field-notes entry linked to a result, title without backticks; `on` names the types it was written for. */
@@ -61,10 +64,10 @@ export function searchWith(engine: MiniSearch<SearchRecord>, question: string, {
 
 let engine: MiniSearch<SearchRecord> | undefined;
 
-/** searchWith on the prebuilt index, loaded on first use. */
+/** searchWith on the prebuilt index, loaded on first use; then what the question names in code comes first. */
 export function search(question: string, limits?: SearchLimits): SearchHit[] {
   engine ??= MiniSearch.loadJSON<SearchRecord>(loadSearchIndex(), SEARCH_OPTIONS);
-  return searchWith(engine, question, limits);
+  return namedFirst(loadIndex(), question, searchWith(engine, question, limits), limits?.api ?? 5);
 }
 
 const MAX_SUMMARY = 100;

@@ -52,9 +52,9 @@ test("every answer key in the question sets exists in the index", () => {
 // field-notes or typings bump lowers one, look at which questions changed before lowering it, and say why in the
 // commit message. Never lower a bar to make a ranking change pass.
 
-test("real questions: right first at least 10 of 13, seen at least 12 of 13", (t) => {
+test("real questions: right first at least 10 of 13, seen at least 13 of 13", (t) => {
   atLeast(t, "right first", sets.real, first, 10);
-  atLeast(t, "seen", sets.real, seen, 12);
+  atLeast(t, "seen", sets.real, seen, 13);
 });
 
 test("behaviour questions: right first at least 62 of 115, seen at least 103 of 115", (t) => {

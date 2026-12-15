@@ -151,6 +151,14 @@ test("search: an entry can come first, and --json gives an entry exactly key, ki
   assert.deepEqual(Object.keys(first).sort(), ["key", "kind", "score", "title", "url"]);
 });
 
+test("search --json marks named results, and only them", () => {
+  const hits = JSON.parse(run(["search", "--json", "figma.on", "and", "figma.off"]).stdout);
+  const named = hits.filter((h: any) => h.named === true);
+  assert.deepEqual(named.map((h: any) => h.key), ["PluginAPI.on", "PluginAPI.off"]);
+  assert.ok(named.every((h: any) => h.kind === "member" && typeof h.summary === "string"));
+  assert.ok(hits.filter((h: any) => h.named !== true).every((h: any) => !Object.hasOwn(h, "named")));
+});
+
 test("search on only stop words says nothing matches and exits 0", () => {
   const r = run(["search", "how", "do", "I"]);
   assert.equal(r.status, 0, r.stderr);
