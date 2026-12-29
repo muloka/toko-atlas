@@ -101,6 +101,8 @@ test("it lists three read-only tools with plain object schemas", () => {
   assert.ok(description("atlas_check").includes("figma_execute"));
   // Some findings fail only sometimes, such as mixed-font-load on text with one style.
   assert.ok(description("atlas_check").includes("can fail at runtime"));
+  // The same script gets different findings as code and as a path, so the description says which to use.
+  assert.match(description("atlas_check"), /saved bridge script as `code`, not `path`.*\[import-loader-regex\]/);
   // Agents pick tools by description: atlas_search's says what it finds now, and no longer than before (274).
   const search = description("atlas_search");
   for (const words of ["field-notes entries", "types", "up to 7"]) assert.ok(search.includes(words), `${words}: ${search}`);

@@ -76,8 +76,9 @@ export function createServer(): McpServer {
         "Check Figma Plugin API code before running it, such as a script for `figma_execute`. It finds syntax errors, " +
         `calls ${typings} doesn't have, calls that throw under \`"documentAccess": "dynamic-page"\`, and runtime ` +
         "gotchas from the field notes, such as frozen paints and mixed fonts. Pass `code`, or `path` to a plugin folder " +
-        "or files (absolute paths). Every finding except `[deprecated-api]` can fail at runtime, so fix those before " +
-        "running. A `[deprecated-api]` call still works, but has a replacement.",
+        "or files (absolute paths). Pass a saved bridge script as `code`, not `path`: only files Figma loads as a " +
+        "plugin need `[import-loader-regex]`. Every finding except `[deprecated-api]` can fail at runtime, so fix those " +
+        "before running. A `[deprecated-api]` call still works, but has a replacement.",
       inputSchema: z.object({
         code: z.string().optional().describe("A script, as it would be sent to figma_execute. Give this or path."),
         path: z
