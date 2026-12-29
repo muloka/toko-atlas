@@ -154,5 +154,5 @@ test("formatSearch prints an entry result as one line, and never again under a m
 test("formatSearch prints a type like a member", () => {
   const lines = formatSearch("q", describeHits(loadIndex(), [{ key: "VariableComposedColor", kind: "type", score: 1 }])).split("\n");
   assert.ok(lines[0]!.startsWith("VariableComposedColor  An authored color value"), lines[0]);
-  assert.ok(lines[1]!.startsWith("  - field notes: A composed colour's opacity"), lines[1]);
+  assert.ok(lines[1]!.startsWith("  - field notes: An alias to a variable of another type throws"), lines[1]);
 });

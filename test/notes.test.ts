@@ -77,8 +77,8 @@ test("every rule's note#entry is a parsed entry anchor", () => {
   for (const r of rules) assert.ok(anchors.has(`${r.note}#${r.entry}`), `${r.note}#${r.entry}`);
 });
 
-test("115 entries across 14 note files (field-notes v5.20.4)", () => {
-  assert.equal(index.notes.length, 115);
+test("122 entries across 14 note files (field-notes v5.23.0)", () => {
+  assert.equal(index.notes.length, 122);
   assert.equal(new Set(index.notes.map((e) => e.note)).size, 14);
 });
 
@@ -200,7 +200,7 @@ test("entryLinks rejects a name the typings don't have, naming the entry and the
   }
 });
 
-test("figma.clientStorage itself carries its quota and sharing entries (field-notes v5.20.4)", () => {
+test("figma.clientStorage itself carries its quota and sharing entries (field-notes v5.23.0)", () => {
   const entries = refsOf("PluginAPI.clientStorage").map((n) => n.entry);
   assert.ok(entries.some((e) => e.startsWith("figmaclientstorage-has-a-5-mb-quota")), entries.join(", "));
   assert.ok(entries.includes("figmaclientstorage-is-shared-across-files-for-the-same-plugin"), entries.join(", "));
@@ -278,4 +278,22 @@ test("v5.18.0–v5.20.0's three entries reach the members they're about", () => 
 test("on a frame's children, the unloaded-page entry is labelled (about PageNode)", () => {
   const n = refsOf("ChildrenMixin.children").find((e) => e.entry.startsWith("reading-children-on-a-page-the-plugin-hasnt-loaded"));
   assert.deepEqual(n?.on, ["PageNode"]);
+});
+
+test("v5.21.0–v5.23.0's seven variable entries reach the members they're about", () => {
+  const has = (key: string, prefix: string) => {
+    const entries = refsOf(key).map((n) => n.entry);
+    assert.ok(entries.some((e) => e.startsWith(prefix)), `${key}: ${entries.join(", ")}`);
+  };
+  has("VariablesAPI.createVariable", "plugins-can-create-and-set-easing-and-timing-variables");
+  has("Variable.setValueForMode", "an-alias-to-a-variable-of-another-type-throws");
+  has("Variable.setValueForMode", "an-alias-that-would-close-a-loop-is-ignored");
+  has("VariablesAPI.getVariableByIdAsync", "a-removed-variable-can-still-be-aliased");
+  has("VariablesAPI.createVariableCollection", "two-collections-or-two-modes-can-share-a-name");
+  has("PluginAPI.getNodeByIdAsync", "an-id-is-unique-only-within-its-file");
+  has("VariablesAPI.importVariableByKeyAsync", "a-library-variables-id-changes");
+});
+
+test("lookup's MotionEasing type carries the easing and timing entry", () => {
+  assert.ok(index.types.MotionEasing?.notes?.some((n) => n.entry.startsWith("plugins-can-create-and-set-easing")));
 });

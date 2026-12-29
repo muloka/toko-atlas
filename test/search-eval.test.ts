@@ -51,14 +51,18 @@ test("every answer key in the question sets exists in the index", () => {
 // The bars are the reference prototype's numbers on 2026-12-14 (field-notes v5.20.4, typings 1.143.0). When a
 // field-notes or typings bump lowers one, look at which questions changed before lowering it, and say why in the
 // commit message. Never lower a bar to make a ranking change pass.
+//
+// field-notes v5.23.0 took "right first" for behaviour questions from 62 to 61: its new entry on ids that repeat across
+// files comes before the node.clone() entry for "duplicated layers carry my plugin's stored id and collide with the
+// originals". The right entry is now second.
 
 test("real questions: right first at least 10 of 13, seen at least 13 of 13", (t) => {
   atLeast(t, "right first", sets.real, first, 10);
   atLeast(t, "seen", sets.real, seen, 13);
 });
 
-test("behaviour questions: right first at least 62 of 115, seen at least 103 of 115", (t) => {
-  atLeast(t, "right first", sets.heldoutEntries, first, 62);
+test("behaviour questions: right first at least 61 of 115, seen at least 103 of 115", (t) => {
+  atLeast(t, "right first", sets.heldoutEntries, first, 61);
   atLeast(t, "seen", sets.heldoutEntries, seen, 103);
 });
 
