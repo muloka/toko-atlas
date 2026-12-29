@@ -2,17 +2,30 @@
 // cli.ts imports this file only for that command, so lookup, search and check never load the SDK.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { McpServer } from "@modelcontextprotocol/server";
+import { CLIENT_INFO_META_KEY, isSpecType, McpServer, type ServerContext } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 import { loadIndex } from "./index/load.ts";
 import { packageRoot } from "./paths.ts";
 import { checkTool, lookupTool, searchTool, type ToolText } from "./tools.ts";
+import type { Client } from "./usage-log.ts";
 
 // The tools only read: the index, and the files `atlas_check` is pointed at.
 const annotations = { readOnlyHint: true, openWorldHint: false };
 
 const toResult = ({ text, isError }: ToolText) => ({ content: [{ type: "text" as const, text }], ...(isError ? { isError } : {}) });
+
+/**
+ * Who made a call, for the usage log. From protocol 2026-07-28 on there's no handshake, and each request names its
+ * client. Before that, clients name themselves once, in `initialize`, and only getClientVersion() has it: the SDK marks
+ * it deprecated in favour of the request, but over stdio neither one covers both protocols.
+ */
+function clientOf(server: McpServer, ctx: ServerContext): Client | undefined {
+  const envelope: Record<string, unknown> = ctx.mcpReq.envelope ?? {};
+  const named = envelope[CLIENT_INFO_META_KEY];
+  const info = isSpecType.Implementation(named) ? named : server.server.getClientVersion();
+  return info && { name: info.name, version: info.version };
+}
 
 /** A new server with the three tools. serveStdio may ask for more than one per connection, so it's never reused. */
 export function createServer(): McpServer {
@@ -38,7 +51,7 @@ export function createServer(): McpServer {
       }),
       annotations,
     },
-    async ({ names }) => toResult(lookupTool({ names })),
+    async ({ names }, ctx) => toResult(lookupTool({ names }, process.env, clientOf(server, ctx))),
   );
 
   server.registerTool(
@@ -53,7 +66,7 @@ export function createServer(): McpServer {
       }),
       annotations,
     },
-    async ({ question }) => toResult(searchTool({ question })),
+    async ({ question }, ctx) => toResult(searchTool({ question }, process.env, clientOf(server, ctx))),
   );
 
   server.registerTool(
@@ -75,7 +88,7 @@ export function createServer(): McpServer {
       }),
       annotations,
     },
-    async (input) => toResult(checkTool(input)),
+    async (input, ctx) => toResult(checkTool(input, process.env, clientOf(server, ctx))),
   );
 
   return server;

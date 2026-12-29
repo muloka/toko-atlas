@@ -62,7 +62,7 @@ const call = (id: number, name: string, args: Record<string, unknown>) => ({
 const logFile = join(mkdtempSync(join(tmpdir(), "atlas-mcp-")), "usage.jsonl");
 const s = await session(
   [
-    { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "test", version: "0" } } },
+    { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "test", title: "Test Client", version: "0" } } },
     { jsonrpc: "2.0", method: "notifications/initialized" },
     { jsonrpc: "2.0", id: 2, method: "tools/list" },
     call(3, "atlas_lookup", { names: ["figma.loadFontAsync"] }),
@@ -126,16 +126,49 @@ test("stdout carries only JSON-RPC, and closing stdin ends the server with 0", (
   assert.equal(s.code, 0, s.stderr);
 });
 
-test("calls are logged with via mcp", () => {
-  const entries = readFileSync(logFile, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+const logged = (file: string) => readFileSync(file, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+
+test("calls are logged with via mcp, and the name and version the client gave when it connected", () => {
+  const client = { name: "test", version: "0" };
   assert.deepEqual(
-    entries.map(({ command, via }) => ({ command, via })),
+    logged(logFile).map(({ command, via, client }) => ({ command, via, client })),
     [
-      { command: "lookup", via: "mcp" },
-      { command: "search", via: "mcp" },
-      { command: "check", via: "mcp" },
+      { command: "lookup", via: "mcp", client },
+      { command: "search", via: "mcp", client },
+      { command: "check", via: "mcp", client },
     ],
   );
+});
+
+test("on protocol 2026-07-28, which has no handshake, each call is logged with the client it names, if any", async () => {
+  const file = join(mkdtempSync(join(tmpdir(), "atlas-mcp-")), "usage.jsonl");
+  const from = (request: ReturnType<typeof call>, clientInfo?: Record<string, string>) => ({
+    ...request,
+    params: {
+      ...request.params,
+      _meta: {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities": {},
+        ...(clientInfo ? { "io.modelcontextprotocol/clientInfo": clientInfo } : {}),
+      },
+    },
+  });
+  const { byId, stderr } = await session(
+    [
+      from(call(1, "atlas_lookup", { names: ["figma.loadFontAsync"] }), { name: "one", title: "Client One", version: "1.2.3" }),
+      from(call(2, "atlas_search", { question: "load a font" }), { name: "two", version: "4" }),
+      from(call(3, "atlas_check", { code: "figma.getNodeById('1:2')" })),
+    ],
+    { TOKO_ATLAS_LOG: file },
+  );
+  for (const id of [1, 2, 3]) assert.ok(byId.get(id)?.result, `id ${id}: ${JSON.stringify(byId.get(id))} ${stderr}`);
+  const entries = logged(file);
+  assert.deepEqual(entries.map((e) => [e.command, e.client]), [
+    ["lookup", { name: "one", version: "1.2.3" }],
+    ["search", { name: "two", version: "4" }],
+    ["check", undefined],
+  ]);
+  assert.ok(!("client" in entries[2]), JSON.stringify(entries[2]));
 });
 
 test("the command-line commands don't load the SDK", () => {

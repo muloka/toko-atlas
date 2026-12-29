@@ -89,3 +89,15 @@ test("each tool logs one line with via mcp, and input errors log nothing", () =>
     ],
   );
 });
+
+test("each tool logs the client it's given", () => {
+  const file = join(tempDir(), "usage.jsonl");
+  const env = { TOKO_ATLAS_LOG: file };
+  const client = { name: "test", version: "0" };
+  lookupTool({ names: ["figma.loadFontAsync", "figma.on"] }, env, client);
+  searchTool({ question: "load a font" }, env, client);
+  checkTool({ code: "figma.getNodeById(id)" }, env, client);
+  const lines = readFileSync(file, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+  assert.deepEqual(lines.map((l) => l.command), ["lookup", "lookup", "search", "check"]);
+  for (const l of lines) assert.deepEqual(l.client, client, l.command);
+});

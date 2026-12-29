@@ -86,7 +86,7 @@ The server also sends instructions, which many clients show the agent when a ses
 
 ## Logging what agents ask (optional)
 
-Set `TOKO_ATLAS_LOG` to a file path, and each command or tool call appends one JSON line to it: the `search` question and its results, each `lookup` name and what it resolved to, and `check`'s finding ids and lines. It never records a checked script's code or file paths. Each line's `via` says whether it came from the command line or the MCP server. It's off by default, and a log that can't be written never changes a command's result. Real questions from this log are among `search`'s tests, in `test/data/search-questions.json`.
+Set `TOKO_ATLAS_LOG` to a file path, and each command or tool call appends one JSON line to it: the `search` question and its results, each `lookup` name and what it resolved to, and `check`'s finding ids and lines. It never records a checked script's code or file paths. Each line's `via` says whether it came from the command line or the MCP server, and an MCP line's `client` is the name and version the MCP client gave, if it gave them, so you can tell agents that share a log apart. It's off by default, and a log that can't be written never changes a command's result. Real questions from this log are among `search`'s tests, in `test/data/search-questions.json`.
 
 ```bash
 export TOKO_ATLAS_LOG="$HOME/.toko-atlas/usage.jsonl"

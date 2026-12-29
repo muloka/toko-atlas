@@ -11,13 +11,25 @@ import type { CheckInput } from "./types.ts";
 /** Whether the call came from the command line or the MCP server. */
 export type Via = "cli" | "mcp";
 
-export function logUsage(via: Via, entries: Record<string, unknown>[], env: NodeJS.ProcessEnv = process.env): void {
+/** The MCP client that made a call, as it names itself. */
+export interface Client {
+  name: string;
+  version: string;
+}
+
+/** `client` is for MCP calls. A line has no `client` when the call didn't say who made it. */
+export function logUsage(
+  via: Via,
+  entries: Record<string, unknown>[],
+  env: NodeJS.ProcessEnv = process.env,
+  client?: Client,
+): void {
   const file = env.TOKO_ATLAS_LOG;
   if (!file || !entries.length) return;
   const time = new Date().toISOString();
   try {
     mkdirSync(dirname(file), { recursive: true });
-    appendFileSync(file, entries.map((e) => JSON.stringify({ time, via, ...e }) + "\n").join(""));
+    appendFileSync(file, entries.map((e) => JSON.stringify({ time, via, client, ...e }) + "\n").join(""));
   } catch {
     // A log that can't be written never changes a command's result.
   }

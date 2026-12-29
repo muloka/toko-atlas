@@ -220,6 +220,7 @@ test("with TOKO_ATLAS_LOG, search logs the question and its results", () => {
   assert.deepEqual(rest, []);
   assert.equal(entry.command, "search");
   assert.equal(entry.via, "cli");
+  assert.ok(!("client" in entry), "only MCP lines have a client");
   assert.equal(entry.question, "load a font");
   assert.equal(entry.results[0], "PluginAPI.loadFontAsync");
   assert.equal(entry.results.length, 7);
